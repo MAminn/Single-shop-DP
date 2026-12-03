@@ -1,3 +1,4 @@
+import { buildBostaDropOff } from "#root/backend/orders/bosta/drop-off";
 /**
  * Shared helpers for confirming online payments and triggering deferred Bosta sync.
  */
@@ -68,11 +69,7 @@ async function triggerBostaForPaidOrder(
       lastName,
       phone: orderRow.customerPhone,
     },
-    dropOffAddress: {
-      firstLine: orderRow.shippingAddress,
-      city: orderRow.shippingCity,
-      zone: orderRow.shippingState ?? undefined,
-    },
+    dropOffAddress: buildBostaDropOff(orderRow),
     cod: codAmount,
     notes: orderRow.notes,
     itemsCount,

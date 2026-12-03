@@ -433,6 +433,8 @@ export const order = pgTable("order", {
   shippingCity: text("shipping_city").notNull(),
   shippingState: text("shipping_state").notNull(),
   shippingDistrict: text("shipping_district").notNull().default(""),
+  /** Exact Bosta area the customer (or an admin) picked; null for older orders */
+  bostaDistrictId: text("bosta_district_id"),
   shippingPostalCode: text("shipping_postal_code").notNull(),
   shippingCountry: text("shipping_country").notNull(),
   subtotal: decimal("subtotal", {

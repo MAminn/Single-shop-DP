@@ -79,6 +79,16 @@ export const editOrderSchema = z.object({
   notes: z.string().nullable().optional(),
 });
 
+export function areaChanged(
+  next: { shippingCity?: string; shippingState?: string },
+  current: { shippingCity: string; shippingState: string } | undefined,
+): boolean {
+  return (
+    (next.shippingCity !== undefined && next.shippingCity !== current?.shippingCity) ||
+    (next.shippingState !== undefined && next.shippingState !== current?.shippingState)
+  );
+}
+
 export const editOrder = (
   input: z.infer<typeof editOrderSchema>,
   session?: ClientSession,
@@ -109,6 +119,8 @@ export const editOrder = (
               shipping: order.shipping,
               tax: order.tax,
               discount: order.discount,
+              shippingCity: order.shippingCity,
+              shippingState: order.shippingState,
             })
             .from(order)
             .where(eq(order.id, orderId))
@@ -328,6 +340,12 @@ export const editOrder = (
             orderUpdate.shippingCity = input.shippingCity;
           if (input.shippingState !== undefined)
             orderUpdate.shippingState = input.shippingState;
+          // A hand-edited area replaces the picked one: otherwise Bosta would
+          // keep receiving the old area ID.
+          if (areaChanged(input, existingOrder[0])) {
+            orderUpdate.bostaDistrictId = null;
+            orderUpdate.shippingDistrict = "";
+          }
           if (input.shippingPostalCode !== undefined)
             orderUpdate.shippingPostalCode = input.shippingPostalCode;
           if (input.shippingCountry !== undefined)

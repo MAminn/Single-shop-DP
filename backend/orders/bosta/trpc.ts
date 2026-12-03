@@ -23,7 +23,8 @@ import {
   isBostaEnabled,
 } from "./service";
 import { persistBostaSyncStatus } from "./sync-status";
-import { getBostaCheckoutLocations } from "./districts";
+import { findBostaDistrictById, getBostaCheckoutLocations } from "./districts";
+import { buildBostaDropOff } from "./drop-off";
 import { logOrderEvent } from "#root/backend/orders/order-log";
 
 function requireBosta() {
@@ -62,7 +63,13 @@ export const bostaRouter = t.router({
    * or for orders placed before the integration was enabled).
    */
   sendOrder: adminProcedure
-    .input(z.object({ orderId: z.string().uuid() }))
+    .input(
+      z.object({
+        orderId: z.string().uuid(),
+        /** Admin-picked area, for orders held with "Address needs review" */
+        bostaDistrictId: z.string().min(1).optional(),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       return await runBackendEffect(
         Effect.gen(function* ($) {
@@ -122,6 +129,50 @@ export const bostaRouter = t.router({
             );
           }
 
+          // Save the admin's pick on the order first, so the record, any retry
+          // and the courier all agree on the same area.
+          if (input.bostaDistrictId) {
+            const picked = yield* $(
+              Effect.promise(() => findBostaDistrictById(input.bostaDistrictId!)),
+            );
+            if (!picked) {
+              return yield* $(
+                Effect.fail(
+                  new ServerError({
+                    tag: "UnknownArea",
+                    statusCode: 400,
+                    clientMessage: "That area is no longer on Bosta's list. Pick another one.",
+                  }),
+                ),
+              );
+            }
+            const chosen = {
+              shippingState: picked.cityName,
+              shippingCity: picked.districtName,
+              shippingDistrict: "",
+              bostaDistrictId: picked.districtId,
+            };
+            yield* $(
+              query(async (db) => {
+                await db
+                  .update(order)
+                  .set({ ...chosen, updatedAt: new Date() })
+                  .where(eq(order.id, input.orderId))
+                  .execute();
+              }),
+            );
+            yield* $(
+              Effect.promise(() =>
+                logOrderEvent({
+                  orderId: input.orderId,
+                  action: "items_edited",
+                  note: `${ctx.clientSession.email} set the Bosta area to ${picked.districtName}, ${picked.cityName} (was ${orderRow.shippingCity}, ${orderRow.shippingState})`,
+                }),
+              ),
+            );
+            Object.assign(orderRow, chosen);
+          }
+
           yield* $(Effect.promise(() => persistBostaSyncStatus(input.orderId, "pending")));
 
           const nameParts = orderRow.customerName.trim().split(/\s+/);
@@ -140,14 +191,7 @@ export const bostaRouter = t.router({
                   lastName,
                   phone: orderRow.customerPhone,
                 },
-                dropOffAddress: {
-                  firstLine: orderRow.shippingAddress,
-                  // Same routing as autoSendOrderToBosta: shippingState is
-                  // the Bosta-governorate combobox pick, shippingCity is
-                  // the free-text city/area used as the zone hint.
-                  city: orderRow.shippingState || orderRow.shippingCity,
-                  zone: orderRow.shippingCity ?? undefined,
-                },
+                dropOffAddress: buildBostaDropOff(orderRow),
                 cod: codAmount,
                 notes: orderRow.notes,
               }),

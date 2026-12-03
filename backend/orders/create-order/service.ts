@@ -1,3 +1,4 @@
+import { buildBostaDropOff } from "#root/backend/orders/bosta/drop-off";
 import { query } from "#root/shared/database/drizzle/db";
 import {
   order,
@@ -57,8 +58,7 @@ export const createOrderSchema = z.object({
   notes: z.string().optional(),
   promoCodeId: z.string().uuid().optional(),
   paymentMethod: z.enum(["cod", "stripe", "paymob"]).optional().default("cod"),
-  /** Legacy: Bosta district ID from the old checkout location picker. No
-   * longer collected by checkout, kept optional for backward compatibility. */
+  /** Bosta area picked in the checkout City combobox */
   bostaDistrictId: z.string().min(1).optional(),
   buildingNumber: z.string().trim().optional(),
   apartment: z.string().trim().optional(),
@@ -323,14 +323,7 @@ async function autoSendOrderToBosta(orderData: CreatedOrder): Promise<void> {
     orderId: orderData.id,
     receiver: { firstName, lastName, phone: orderData.customerPhone },
     dropOffAddress: {
-      firstLine: orderData.shippingAddress,
-      // shippingState holds the customer's Bosta-governorate combobox pick
-      // (Bosta's own "city" concept); shippingCity holds the free-text
-      // city/area name, used as the zone hint.
-      city: orderData.shippingState || orderData.shippingCity,
-      zone: orderData.shippingCity ?? undefined,
-      districtHint: orderData.shippingDistrict ?? undefined,
-      districtId: orderData.bostaDistrictId ?? undefined,
+      ...buildBostaDropOff(orderData),
       buildingNumber: orderData.buildingNumber ?? undefined,
       apartment: orderData.apartment ?? undefined,
     },
@@ -718,6 +711,7 @@ export const createOrder = (
             shippingCity: input.shippingCity,
             shippingState: input.shippingState,
             shippingDistrict: input.shippingDistrict,
+            bostaDistrictId: input.bostaDistrictId ?? null,
             shippingPostalCode: input.shippingPostalCode,
             shippingCountry: input.shippingCountry,
             subtotal: subtotal.toString(),
