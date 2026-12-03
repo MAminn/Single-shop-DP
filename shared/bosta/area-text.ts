@@ -19,9 +19,20 @@ export function areaKey(value: string | null | undefined): string {
     .join("");
 }
 
-/** Vowel-free form, so "Sherouk" can still *suggest* "Shorouk". */
-function looseKey(key: string): string {
-  return key.replace(/[aeiouy]/g, "");
+/** True when some part of `text` is at most one typo away from `needle`. */
+function nearlyContains(text: string, needle: string): boolean {
+  // Edit distance where a match may start anywhere in `text`.
+  let row = Array.from({ length: needle.length + 1 }, (_, i) => i);
+  for (const char of text) {
+    const next = [0];
+    for (let i = 1; i <= needle.length; i++) {
+      const cost = needle[i - 1] === char ? 0 : 1;
+      next[i] = Math.min(row[i - 1]! + cost, row[i]! + 1, next[i - 1]! + 1);
+    }
+    row = next;
+    if (row[needle.length]! <= 1) return true;
+  }
+  return false;
 }
 
 /**
@@ -47,9 +58,9 @@ export function filterAreaOptions<T extends { keywords: string[] }>(
     return direct.sort((a, b) => rank(a) - rank(b)).map((d) => d.option);
   }
 
-  const loose = looseKey(needle);
-  if (loose.length < 3) return [];
+  // Typo suggestions ("Sherouk" for "Shorouk"); short words would match anything.
+  if (needle.length < 5) return [];
   return keyed
-    .filter(({ keys }) => keys.some((k) => looseKey(k).includes(loose)))
+    .filter(({ keys }) => keys.some((k) => nearlyContains(k, needle)))
     .map((d) => d.option);
 }

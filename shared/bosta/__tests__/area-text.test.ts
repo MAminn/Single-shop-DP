@@ -37,6 +37,11 @@ describe("filterAreaOptions", () => {
     expect(ids("El Sherouk")).toEqual(["b", "c"]);
   });
 
+  it("does not suggest places that only share consonants", () => {
+    const sharkeya = [{ id: "x", keywords: ["Ein Shams Sharkeya"] }];
+    expect(filterAreaOptions(sharkeya, "el sherouk")).toEqual([]);
+  });
+
   it("returns nothing for an unknown place", () => {
     expect(ids("zzzzqq")).toEqual([]);
   });
