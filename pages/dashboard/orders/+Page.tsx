@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
+import { AreaFields, type AreaValue, useBostaAreas } from "#root/components/checkout/AreaFields";
 import {
   Card,
   CardHeader,
@@ -134,6 +135,8 @@ interface Order {
   suspiciousReasons?: string[] | null;
 }
 
+const NO_AREA: AreaValue = { state: "", city: "", districtId: "" };
+
 export default function Orders() {
   const { clientSession } = usePageContext();
   const isAdmin = clientSession?.role === "admin" || clientSession?.role === "superadmin";
@@ -156,6 +159,9 @@ export default function Orders() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
   const latestFetch = useRef(0);
+  const areas = useBostaAreas();
+  // Area an admin picks before sending an order that was held for review.
+  const [pickedArea, setPickedArea] = useState<AreaValue>(NO_AREA);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -446,10 +452,29 @@ export default function Orders() {
     }
   };
 
+  const renderAreaPicker = (order: Order) =>
+    areas.status === "ready" &&
+    !order.bostaDeliveryId &&
+    order.bostaSyncStatus !== "sent" &&
+    canSendToBosta(order) && (
+      <div className='mb-3 rounded-lg border p-3 space-y-2'>
+        <p className='text-xs text-muted-foreground'>
+          Held for address review? Pick the area, then press Send to Bosta.
+          Customer wrote: <span className='font-medium'>{order.shippingCity}, {order.shippingState}</span>
+        </p>
+        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+          <AreaFields areas={areas} value={pickedArea} onChange={setPickedArea} />
+        </div>
+      </div>
+    );
+
   const sendOrderToBosta = async (orderId: string) => {
     setBostaActionLoading(orderId);
     try {
-      const result = await trpc.order.bosta.sendOrder.mutate({ orderId });
+      const result = await trpc.order.bosta.sendOrder.mutate({
+        orderId,
+        bostaDistrictId: pickedArea.districtId || undefined,
+      });
       if (result.success) {
         toast({ title: "Sent to Bosta", description: `Tracking: ${(result.result as { trackingNumber: string })?.trackingNumber ?? "—"}` });
         fetchOrders();
@@ -707,6 +732,7 @@ export default function Orders() {
 
   const handleViewDetails = (order: Order) => {
     setSelectedOrder(order);
+    setPickedArea(NO_AREA);
     setIsDetailsOpen(true);
   };
 
@@ -1430,6 +1456,8 @@ export default function Orders() {
                       </div>
                     </div>
 
+                    {renderAreaPicker(selectedOrder)}
+
                     {/* Sync audit trail */}
                     <div className='mb-3 rounded-lg border bg-muted/30 p-3 space-y-2 text-sm'>
                       <div className='flex items-center justify-between'>
@@ -1812,6 +1840,8 @@ export default function Orders() {
                           </Button>
                         ) : null}
                       </div>
+
+                      {renderAreaPicker(selectedOrder)}
 
                       <div className='mb-2 rounded-lg border bg-muted/30 p-3 space-y-2 text-sm'>
                         <div className='flex items-center justify-between'>
