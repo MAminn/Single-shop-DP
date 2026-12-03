@@ -1,3 +1,5 @@
+import { areaKey } from "#root/shared/bosta/area-text";
+
 const BOSTA_API_BASE = "https://app.bosta.co/api/v2";
 const DEFAULT_EGYPT_COUNTRY_ID = "60e4482c7cb7d4bc4849c4d5";
 
@@ -33,54 +35,26 @@ export interface BostaResolvedDropOffAddress {
 export interface BostaCheckoutDistrict {
   districtId: string;
   districtName: string;
+  districtOtherName?: string;
 }
 
 export interface BostaCheckoutZone {
   zoneId: string;
   zoneName: string;
+  zoneOtherName?: string;
   districts: BostaCheckoutDistrict[];
 }
 
 export interface BostaCheckoutCity {
   cityId: string;
   cityName: string;
+  cityOtherName?: string;
   zones: BostaCheckoutZone[];
 }
 
 let cachedDistricts: BostaDistrictEntry[] | null = null;
 let cacheLoadedAt = 0;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-
-function normalize(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-/** Space-insensitive normalization — Bosta's own data is inconsistently
- * spaced (e.g. "ElMaadi" vs "Ein Shams"), so a plain single-space-collapsed
- * compare misses very common customer input like "el maadi". */
-function normalizeStripped(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, "");
-}
-
-function fuzzyEquals(a: string, b: string): boolean {
-  if (!a.trim() || !b.trim()) return false;
-  const aNorm = normalize(a);
-  const bNorm = normalize(b);
-  if (aNorm === bNorm || aNorm.includes(bNorm) || bNorm.includes(aNorm)) {
-    return true;
-  }
-  const aStripped = normalizeStripped(a);
-  const bStripped = normalizeStripped(b);
-  return (
-    aStripped === bStripped ||
-    aStripped.includes(bStripped) ||
-    bStripped.includes(aStripped)
-  );
-}
-
-function anyMatch(hint: string, ...candidates: Array<string | undefined>): boolean {
-  return candidates.some((candidate) => !!candidate && fuzzyEquals(hint, candidate));
-}
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
@@ -92,16 +66,6 @@ function pickString(obj: Record<string, unknown>, ...keys: string[]): string | u
     if (typeof val === "string" && val.trim()) return val.trim();
   }
   return undefined;
-}
-
-function parseZoneHint(zone?: string | null): string {
-  if (!zone?.trim()) return "";
-  const trimmed = zone.trim();
-  if (trimmed.includes(" - ")) {
-    const [part1, part2] = trimmed.split(" - ").map((part) => part.trim());
-    return part1 || part2 || trimmed;
-  }
-  return trimmed;
 }
 
 function flattenDistrictsPayload(payload: unknown): BostaDistrictEntry[] {
@@ -142,6 +106,8 @@ function flattenDistrictsPayload(payload: unknown): BostaDistrictEntry[] {
       const zoneId = pickString(dRec, "zoneId") ?? "";
 
       if (!districtId || !districtName || !cityCode || !zoneId) continue;
+      // Bosta lists some districts it will not deliver to.
+      if (dRec.dropOffAvailability === false) continue;
 
       entries.push({
         cityId,
@@ -191,60 +157,46 @@ async function loadDistricts(): Promise<BostaDistrictEntry[]> {
   return cachedDistricts;
 }
 
-// Exported for direct unit testing — pure matching logic, no I/O.
+function hasKey(key: string, ...names: Array<string | undefined>): boolean {
+  return names.some((name) => !!name && areaKey(name) === key);
+}
+
+/**
+ * Resolve typed text to a Bosta district only when there is exactly one
+ * possible answer. It never guesses: no partial matches, no searching other
+ * governorates, no "first district in the city" fallback. `undefined` means a
+ * human has to pick the area.
+ */
 export function findDistrictMatch(
   districts: BostaDistrictEntry[],
   city: string,
-  zoneHint: string,
+  areaHint: string,
   districtHint?: string,
 ): BostaDistrictEntry | undefined {
+  const cityKey = areaKey(city);
+  if (!cityKey) return undefined;
   const inCity = districts.filter((d) =>
-    anyMatch(city, d.cityName, d.cityOtherName, d.cityCode),
+    hasKey(cityKey, d.cityName, d.cityOtherName, d.cityCode),
   );
 
-  const pool = inCity.length > 0 ? inCity : districts;
+  for (const hint of [districtHint, areaHint]) {
+    const key = areaKey(hint);
+    if (!key) continue;
 
-  // District is the most specific hint the customer gives us — try it first.
-  if (districtHint) {
-    const hit = pool.find((d) =>
-      anyMatch(districtHint, d.districtName, d.districtOtherName),
+    const isZone = (d: BostaDistrictEntry) =>
+      hasKey(key, d.zoneName, d.zoneOtherName);
+    const byName = inCity.filter((d) =>
+      hasKey(key, d.districtName, d.districtOtherName),
     );
-    if (hit) return hit;
-  }
 
-  if (zoneHint) {
-    const hit = pool.find((d) =>
-      anyMatch(
-        zoneHint,
-        d.zoneName,
-        d.zoneOtherName,
-        d.districtName,
-        d.districtOtherName,
-      ),
-    );
-    if (hit) return hit;
-  }
+    if (byName.length === 1) return byName[0];
+    if (byName.length > 1) {
+      const sameZone = byName.filter(isZone);
+      return sameZone.length === 1 ? sameZone[0] : undefined;
+    }
 
-  if (inCity.length > 0) return inCity[0];
-
-  // No city match at all — last resort, search hints across every city.
-  if (districtHint) {
-    const hit = districts.find((d) =>
-      anyMatch(districtHint, d.districtName, d.districtOtherName),
-    );
-    if (hit) return hit;
-  }
-
-  if (zoneHint) {
-    return districts.find((d) =>
-      anyMatch(
-        zoneHint,
-        d.zoneName,
-        d.zoneOtherName,
-        d.districtName,
-        d.districtOtherName,
-      ),
-    );
+    const byZone = inCity.filter(isZone);
+    if (byZone.length === 1) return byZone[0];
   }
 
   return undefined;
@@ -258,7 +210,12 @@ export async function getBostaCheckoutLocations(): Promise<BostaCheckoutCity[]> 
   for (const entry of entries) {
     let city = cityMap.get(entry.cityId);
     if (!city) {
-      city = { cityId: entry.cityId, cityName: entry.cityName, zones: [] };
+      city = {
+        cityId: entry.cityId,
+        cityName: entry.cityName,
+        cityOtherName: entry.cityOtherName,
+        zones: [],
+      };
       cityMap.set(entry.cityId, city);
     }
 
@@ -267,6 +224,7 @@ export async function getBostaCheckoutLocations(): Promise<BostaCheckoutCity[]> 
       zone = {
         zoneId: entry.zoneId,
         zoneName: entry.zoneName,
+        zoneOtherName: entry.zoneOtherName,
         districts: [],
       };
       city.zones.push(zone);
@@ -276,6 +234,7 @@ export async function getBostaCheckoutLocations(): Promise<BostaCheckoutCity[]> 
       zone.districts.push({
         districtId: entry.districtId,
         districtName: entry.districtName,
+        districtOtherName: entry.districtOtherName,
       });
     }
   }
@@ -295,15 +254,16 @@ export async function getBostaCheckoutLocations(): Promise<BostaCheckoutCity[]> 
     .sort((a, b) => a.cityName.localeCompare(b.cityName));
 }
 
-function findDistrictById(
-  districts: BostaDistrictEntry[],
+export async function findBostaDistrictById(
   districtId: string,
-): BostaDistrictEntry | undefined {
+): Promise<BostaDistrictEntry | undefined> {
+  const districts = await loadDistricts();
   return districts.find((d) => d.districtId === districtId);
 }
 
 /**
  * Build a Bosta-compatible dropOffAddress (city name + zone + districtId + firstLine).
+ * Throws when the area is not certain, so the order is held for an admin.
  */
 export async function resolveBostaDropOffAddress(input: {
   city: string;
@@ -316,28 +276,26 @@ export async function resolveBostaDropOffAddress(input: {
   floor?: string | null;
 }): Promise<BostaResolvedDropOffAddress> {
   const firstLine = input.firstLine.trim();
-  const zoneHint = parseZoneHint(input.zone);
+  const city = input.city.trim();
+  const zoneHint = input.zone?.trim() ?? "";
   const districtHint = input.districtHint?.trim() ?? "";
 
-  let match: BostaDistrictEntry | undefined;
-
+  let districts: BostaDistrictEntry[];
   try {
-    const districts = await loadDistricts();
-
-    if (input.districtId?.trim()) {
-      match = findDistrictById(districts, input.districtId.trim());
-    }
-
-    if (!match) {
-      match = findDistrictMatch(districts, input.city.trim(), zoneHint, districtHint);
-    }
+    districts = await loadDistricts();
   } catch (err) {
     console.warn("[Bosta] Could not load districts list:", err);
+    throw new Error("[Bosta] Could not load Bosta's area list. Try sending again.");
   }
 
-  if (!match?.districtId || !match.zoneId) {
+  const pickedId = input.districtId?.trim();
+  const match =
+    (pickedId ? districts.find((d) => d.districtId === pickedId) : undefined) ??
+    findDistrictMatch(districts, city, zoneHint, districtHint);
+
+  if (!match) {
     throw new Error(
-      `[Bosta] Could not resolve district for city "${input.city}"${zoneHint ? ` / zone "${zoneHint}"` : ""}${districtHint ? ` / district "${districtHint}"` : ""}. Enter a valid city and area.`,
+      `Address needs review: "${zoneHint || districtHint}" in "${city}" doesn't match one Bosta area. Pick the area on the order, then send it.`,
     );
   }
 

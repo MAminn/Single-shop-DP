@@ -101,9 +101,30 @@ describe("findDistrictMatch", () => {
     expect(hit?.districtId).toBe("district-maadi");
   });
 
-  it("falls back to the first district in the city when no zone/district hint matches", () => {
-    const hit = findDistrictMatch(districts, "Cairo", "some unknown area");
-    expect(hit?.cityName).toBe("Cairo");
+  it("never guesses when the area is unknown", () => {
+    expect(findDistrictMatch(districts, "Cairo", "some unknown area")).toBeUndefined();
+  });
+
+  it("never guesses on a partial or misspelled name", () => {
+    expect(findDistrictMatch(districts, "Cairo", "Maadi Gardens")).toBeUndefined();
+    expect(findDistrictMatch(districts, "Cairo", "a")).toBeUndefined();
+    expect(findDistrictMatch(districts, "Cairo", "Ein Shems")).toBeUndefined();
+  });
+
+  it("never picks one of several districts just because the zone matches", () => {
+    expect(findDistrictMatch(districts, "Cairo", "Nasr City")).toBeUndefined();
+  });
+
+  it("never looks in another governorate", () => {
+    expect(findDistrictMatch(districts, "Giza", "ElMaadi")).toBeUndefined();
+    expect(findDistrictMatch(districts, "El Sherouk", "Cairo")).toBeUndefined();
+  });
+
+  it("matches an Arabic governorate spelled with ة", () => {
+    const arabic = districts.map((d) =>
+      d.cityName === "Cairo" ? { ...d, cityOtherName: "القاهره" } : d,
+    );
+    expect(findDistrictMatch(arabic, "القاهرة", "المعادي")?.districtId).toBe("district-maadi");
   });
 
   it("returns undefined when nothing matches at all", () => {
