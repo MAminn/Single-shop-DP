@@ -1,3 +1,4 @@
+import { orderSearchCondition } from "./search";
 import { query } from "#root/shared/database/drizzle/db";
 import {
   file,
@@ -44,6 +45,8 @@ export const viewOrdersSchema = z.object({
   /** Orders whose name/email/phone tripped the checkout gibberish heuristic
    * — see shared/utils/suspicious-order-detection.ts. */
   suspiciousOnly: z.boolean().optional(),
+  /** Name, email, phone, tracking number, order ID or item name */
+  search: z.string().max(100).optional(),
 });
 
 export const viewOrders = (
@@ -67,7 +70,7 @@ export const viewOrders = (
     // Admin can view all orders, users can view their own orders
     // No special authentication needed beyond session check
 
-    const { limit, offset, status, dateFrom, dateTo, paymentIssueOnly, suspiciousOnly } =
+    const { limit, offset, status, dateFrom, dateTo, paymentIssueOnly, suspiciousOnly, search } =
       input;
     const isAdmin = session.role === "admin" || session.role === "superadmin";
 
@@ -102,6 +105,11 @@ export const viewOrders = (
 
           if (suspiciousOnly) {
             conditions.push(eq(order.suspicious, true));
+          }
+
+          const searchCondition = orderSearchCondition(search);
+          if (searchCondition) {
+            conditions.push(searchCondition);
           }
 
           // Users (non-admins) only see their own orders

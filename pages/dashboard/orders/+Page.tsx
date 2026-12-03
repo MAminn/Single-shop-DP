@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Card,
   CardHeader,
@@ -149,6 +149,13 @@ export default function Orders() {
     () => new Date().toISOString().slice(0, 10),
   );
   const [searchQuery, setSearchQuery] = useState<string>("");
+  // What the server is searched for: the box, once typing pauses.
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+  const latestFetch = useRef(0);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -268,7 +275,7 @@ export default function Orders() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentional
   useEffect(() => {
     setPage(1);
-  }, [statusFilter, searchQuery, dateFilter, customDate, paymentIssueOnly, suspiciousOnly]);
+  }, [statusFilter, search, dateFilter, customDate, paymentIssueOnly, suspiciousOnly]);
 
   /** Resolves the active date filter into a [from, to) local-day range. */
   const getDateRange = useCallback((): { from?: string; to?: string } => {
@@ -300,6 +307,7 @@ export default function Orders() {
   }, [dateFilter, customDate]);
 
   const fetchOrders = useCallback(async () => {
+    const fetchId = ++latestFetch.current;
     setIsLoading(true);
     setError(null);
 
@@ -317,6 +325,7 @@ export default function Orders() {
         dateTo?: string;
         paymentIssueOnly?: boolean;
         suspiciousOnly?: boolean;
+        search?: string;
       } = {
         limit: pageSize,
         offset: (page - 1) * pageSize,
@@ -336,8 +345,11 @@ export default function Orders() {
       if (to) params.dateTo = to;
       if (paymentIssueOnly) params.paymentIssueOnly = true;
       if (suspiciousOnly) params.suspiciousOnly = true;
+      if (search) params.search = search;
 
       const result = await trpc.order.view.query(params);
+      // A slower, older request must not overwrite newer search results.
+      if (fetchId !== latestFetch.current) return;
 
       if (result.success) {
         const items = result.result?.items ?? [];
@@ -367,7 +379,7 @@ export default function Orders() {
     } finally {
       setIsLoading(false);
     }
-  }, [statusFilter, page, getDateRange, paymentIssueOnly, suspiciousOnly]);
+  }, [statusFilter, page, getDateRange, paymentIssueOnly, suspiciousOnly, search]);
 
   useEffect(() => {
     fetchOrders();
@@ -509,18 +521,8 @@ export default function Orders() {
     }
   };
 
-  const filteredOrders = orders.filter((order) => {
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      return (
-        order.id.toLowerCase().includes(query) ||
-        order.customerName.toLowerCase().includes(query) ||
-        order.customerEmail.toLowerCase().includes(query) ||
-        order.items?.some((item) => item.name.toLowerCase().includes(query))
-      );
-    }
-    return true;
-  });
+  // Searching happens on the server, across every order.
+  const filteredOrders = orders;
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -728,7 +730,8 @@ export default function Orders() {
               <div className='flex items-center gap-2 w-full md:w-1/3'>
                 <Search className='h-4 w-4 text-muted-foreground' />
                 <Input
-                  placeholder='Search orders...'
+                  placeholder='Name, email, phone, tracking or order ID'
+                  maxLength={100}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className='h-9'
