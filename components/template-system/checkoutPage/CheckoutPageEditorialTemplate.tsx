@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Button } from "#root/components/ui/button";
 import { Input } from "#root/components/ui/input";
-import { CityCombobox } from "#root/components/checkout/CityCombobox";
+import { AreaFields, type AreaValue, useBostaAreas } from "#root/components/checkout/AreaFields";
+import { areaErrors } from "#root/shared/bosta/area-options";
 import { Skeleton } from "#root/components/ui/skeleton";
 import { Alert, AlertDescription } from "#root/components/ui/alert";
 import { AlertCircle, Loader2, Shield, ChevronLeft, ChevronDown, ShoppingBag } from "lucide-react";
@@ -84,6 +85,7 @@ export function CheckoutPageEditorialTemplate({
     apartment: "",
     city: shippingAddress?.city ?? "",
     state: shippingAddress?.state ?? "",
+    bostaDistrictId: "",
     // Egypt-only store — no country field shown, always submitted as-is.
     country: "Egypt",
     paymentMethod: paymentMethods?.[0]?.id ?? "cod",
@@ -94,8 +96,29 @@ export function CheckoutPageEditorialTemplate({
     setFormValues((prev) => ({ ...prev, [key]: value }));
   };
 
+  const areas = useBostaAreas();
+  const [areaMessages, setAreaMessages] = useState<{ state?: string; city?: string }>({});
+
+  const updateArea = ({ state, city, districtId }: AreaValue) => {
+    setFormValues((prev) => ({ ...prev, state, city, bostaDistrictId: districtId }));
+    setAreaMessages({});
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const area = areaErrors(areas.status, {
+      state: formValues.state ?? "",
+      city: formValues.city ?? "",
+      districtId: formValues.bostaDistrictId ?? "",
+    });
+    if (area.state || area.city) {
+      setAreaMessages({
+        state: area.state && "Select your governorate from the list",
+        city: area.city && "Select your city / area from the list",
+      });
+      document.getElementById(area.state ? "state" : "city")?.focus();
+      return;
+    }
     onSubmit?.(formValues);
   };
 
@@ -426,31 +449,17 @@ export function CheckoutPageEditorialTemplate({
                         </div>
                       </div>
                       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                        <div>
-                          <Input
-                            id='checkout-city'
-                            name='address-level2'
-                            autoComplete='address-level2'
-                            required
-                            value={formValues.city}
-                            onChange={(e) =>
-                              updateField("city", e.target.value)
-                            }
-                            className={inputCls}
-                            placeholder='City'
-                          />
-                        </div>
-                        <div>
-                          <CityCombobox
-                            id='checkout-state'
-                            name='address-level1'
-                            autoComplete='address-level1'
-                            value={formValues.state}
-                            onChange={(v) => updateField("state", v)}
-                            className={inputCls}
-                            placeholder='Governorate'
-                          />
-                        </div>
+                        <AreaFields
+                          areas={areas}
+                          value={{
+                            state: formValues.state ?? "",
+                            city: formValues.city ?? "",
+                            districtId: formValues.bostaDistrictId ?? "",
+                          }}
+                          onChange={updateArea}
+                          errors={areaMessages}
+                          inputClassName={inputCls}
+                        />
                       </div>
                     </div>
                   </section>

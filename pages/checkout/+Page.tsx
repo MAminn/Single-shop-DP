@@ -237,6 +237,7 @@ export default function CheckoutPage() {
         shippingAddress: formValues.address || "",
         shippingCity: formValues.city || "",
         shippingState: formValues.state ?? "",
+        bostaDistrictId: formValues.bostaDistrictId || undefined,
         shippingPostalCode: formValues.postalCode ?? "",
         shippingCountry: formValues.country || "Egypt",
         items: orderItemsPayload,
