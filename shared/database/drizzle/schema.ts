@@ -1035,6 +1035,34 @@ export const orderLog = pgTable("order_log", {
     .notNull(),
 });
 
+/**
+ * Orders an admin deleted. The live order, its items and its log are removed
+ * from the normal tables (so stats and lists stay clean) and kept here as a
+ * snapshot, so a deletion can be looked at and undone.
+ */
+export const archivedOrder = pgTable("archived_order", {
+  id: uuid("id")
+    .$defaultFn(() => v7())
+    .primaryKey(),
+  /** The order's original ID — reused if the order is restored. */
+  orderId: uuid("order_id").notNull().unique(),
+  customerName: text("customer_name").notNull(),
+  customerEmail: text("customer_email").notNull(),
+  customerPhone: text("customer_phone").notNull(),
+  total: text("total").notNull(),
+  status: text("status").notNull(),
+  orderCreatedAt: timestamp("order_created_at", {
+    withTimezone: true,
+    mode: "date",
+  }).notNull(),
+  /** { order, items, logs } exactly as they were when deleted. */
+  snapshot: jsonb("snapshot").notNull().$type<Record<string, unknown>>(),
+  deletedBy: text("deleted_by"),
+  deletedAt: timestamp("deleted_at", { withTimezone: true, mode: "date" })
+    .defaultNow()
+    .notNull(),
+});
+
 // Webhook log table for tracking payment webhooks
 export const webhookLogStatus = pgEnum("webhook_log_status", [
   "received",

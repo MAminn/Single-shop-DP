@@ -1,9 +1,12 @@
 import { query } from "#root/shared/database/drizzle/db";
 import {
+  archivedOrder,
   order,
   orderItem,
+  orderLog,
   product,
 } from "#root/shared/database/drizzle/schema";
+import { toSnapshotRows } from "#root/backend/orders/archive/snapshot";
 import { Effect } from "effect";
 import { z } from "zod";
 import type { ClientSession } from "#root/backend/auth/shared/entities";
@@ -54,7 +57,7 @@ export const deleteOrder = (
         return await db.transaction(async (tx) => {
           // Check if order exists
           const orderData = await tx
-            .select({ id: order.id, stockRestored: order.stockRestored })
+            .select()
             .from(order)
             .where(eq(order.id, orderId))
             .execute();
@@ -67,6 +70,34 @@ export const deleteOrder = (
               clientMessage: "Order not found",
             });
           }
+
+          // Keep a copy first, so the deletion can be looked at and undone.
+          const itemRows = await tx
+            .select()
+            .from(orderItem)
+            .where(eq(orderItem.orderId, orderId))
+            .execute();
+          const logRows = await tx
+            .select()
+            .from(orderLog)
+            .where(eq(orderLog.orderId, orderId))
+            .execute();
+          const orderRow = orderData[0]!;
+          await tx.insert(archivedOrder).values({
+            orderId,
+            customerName: orderRow.customerName,
+            customerEmail: orderRow.customerEmail,
+            customerPhone: orderRow.customerPhone,
+            total: String(orderRow.total),
+            status: orderRow.status,
+            orderCreatedAt: orderRow.createdAt,
+            snapshot: {
+              order: toSnapshotRows([orderRow])[0],
+              items: toSnapshotRows(itemRows),
+              logs: toSnapshotRows(logRows),
+            },
+            deletedBy: session.email,
+          });
 
           // Restore the stock this order reserved, unless it was already
           // restored (e.g. the order was cancelled before being deleted).

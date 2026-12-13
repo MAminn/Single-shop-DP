@@ -748,6 +748,9 @@ export default function Orders() {
               Track and manage your store's orders
             </p>
           </div>
+          <Button variant='outline' size='sm' asChild>
+            <a href='/dashboard/orders/archive'>Deleted orders</a>
+          </Button>
         </div>
 
         <Card>
@@ -1920,12 +1923,13 @@ export default function Orders() {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the
-              order
+              This removes the order
               <span className='font-mono font-semibold'>
                 {" "}
                 {orderToDeleteId?.substring(0, 8)}...
-              </span>
+              </span>{" "}
+              from the Orders list and puts its items back in stock. You can
+              find it under Deleted orders and restore it later.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

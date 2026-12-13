@@ -8,6 +8,7 @@ import { editOrderProcedure } from "./edit-order/trpc";
 import { bostaRouter } from "./bosta/trpc";
 import { getOrderActivityProcedure } from "./get-order-activity/trpc";
 import { bulkConfirmCodOrdersProcedure } from "./bulk-confirm-cod/trpc";
+import { archivedOrdersRouter } from "./archive/trpc";
 
 export const orderRouter = t.router({
   view: viewOrdersProcedure,
@@ -19,4 +20,5 @@ export const orderRouter = t.router({
   bosta: bostaRouter,
   activity: getOrderActivityProcedure,
   bulkConfirmCod: bulkConfirmCodOrdersProcedure,
+  archive: archivedOrdersRouter,
 });

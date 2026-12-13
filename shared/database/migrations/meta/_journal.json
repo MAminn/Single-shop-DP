@@ -421,6 +421,13 @@
       "when": 1797182882988,
       "tag": "0059_low_stock_threshold",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797182995432,
+      "tag": "0060_archived_order",
+      "breakpoints": true
     }
   ]
 }
