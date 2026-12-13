@@ -33,7 +33,7 @@ export default function ShopPage() {
 
   // Optional category filter from query string
   const categoryParam = searchParams.get("category");
-  const sectionParam = searchParams.get("section"); // offers | featured | newarrivals
+  const sectionParam = searchParams.get("section"); // offers | featured | niche | newarrivals
   const [categoryId, setCategoryId] = useState<string | undefined>(undefined);
   const [categoryName, setCategoryName] = useState<string | undefined>(
     undefined,
@@ -131,6 +131,11 @@ export default function ShopPage() {
               setSectionProductIds(ids);
             }
             // No special filter for featured without productIds — shows all
+          } else if (sectionParam === "niche") {
+            const ids = content.nicheProducts?.productIds;
+            if (ids && ids.length > 0) {
+              setSectionProductIds(ids);
+            }
           } else if (sectionParam === "newarrivals") {
             const ids = content.newArrivals?.productIds;
             if (ids && ids.length > 0) {

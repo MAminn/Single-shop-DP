@@ -10,6 +10,7 @@ import { useMinimalI18n } from "#root/lib/i18n/MinimalI18nContext";
 interface MinimalProductCarouselProps {
   products: MinimalProduct[];
   title?: string;
+  subtitle?: string;
   viewAllHref?: string;
   viewAllText?: string;
   className?: string;
@@ -25,6 +26,7 @@ interface MinimalProductCarouselProps {
 export function MinimalProductCarousel({
   products,
   title,
+  subtitle,
   viewAllHref,
   viewAllText,
   className,
@@ -79,6 +81,11 @@ export function MinimalProductCarousel({
               {title}
               <span className='absolute bottom-0 left-1/4 right-1/4 h-[2px] bg-stone-900' />
             </h2>
+            {subtitle && (
+              <p className='mt-4 text-sm sm:text-base text-stone-500 font-light max-w-xl mx-auto'>
+                {subtitle}
+              </p>
+            )}
           </div>
         )}
 

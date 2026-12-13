@@ -675,6 +675,22 @@ export default function HomepageAdminPage() {
     }
   };
 
+  // Merge a change into the Niche Perfumes section settings
+  const updateNiche = (
+    patch: Partial<NonNullable<HomepageContent["nicheProducts"]>>,
+  ) =>
+    setContent((prev) => ({
+      ...prev,
+      nicheProducts: {
+        enabled: false,
+        title: "Niche Perfumes",
+        viewAllText: "View All",
+        viewAllLink: "/shop",
+        ...prev.nicheProducts,
+        ...patch,
+      },
+    }));
+
   // Upload a customer photo for one testimonial
   const handleUploadTestimonialImage = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -2881,6 +2897,102 @@ export default function HomepageAdminPage() {
                 }))
               }
               disabled={!content.featuredProducts.enabled}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Niche Perfumes Section */}
+        <Card>
+          <CardHeader>
+            <div className='flex items-center justify-between'>
+              <CardTitle>Niche Perfumes Section</CardTitle>
+              <div className='flex items-center gap-2'>
+                <Label htmlFor='niche-enabled'>Enabled</Label>
+                <Switch
+                  id='niche-enabled'
+                  checked={content.nicheProducts?.enabled ?? false}
+                  onCheckedChange={(checked) =>
+                    updateNiche({ enabled: checked })
+                  }
+                />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className='space-y-4'>
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+              <div>
+                <Label htmlFor='niche-title'>Title (English)</Label>
+                <Input
+                  id='niche-title'
+                  value={content.nicheProducts?.title ?? "Niche Perfumes"}
+                  onChange={(e) => updateNiche({ title: e.target.value })}
+                  disabled={!(content.nicheProducts?.enabled ?? false)}
+                />
+              </div>
+              <div>
+                <Label htmlFor='niche-title-ar'>Title (Arabic)</Label>
+                <Input
+                  id='niche-title-ar'
+                  dir='rtl'
+                  value={content.nicheProducts?.titleAr ?? ""}
+                  onChange={(e) => updateNiche({ titleAr: e.target.value })}
+                  disabled={!(content.nicheProducts?.enabled ?? false)}
+                />
+              </div>
+              <div>
+                <Label htmlFor='niche-subtitle'>Subtitle (English)</Label>
+                <Input
+                  id='niche-subtitle'
+                  value={content.nicheProducts?.subtitle ?? ""}
+                  onChange={(e) => updateNiche({ subtitle: e.target.value })}
+                  disabled={!(content.nicheProducts?.enabled ?? false)}
+                />
+              </div>
+              <div>
+                <Label htmlFor='niche-subtitle-ar'>Subtitle (Arabic)</Label>
+                <Input
+                  id='niche-subtitle-ar'
+                  dir='rtl'
+                  value={content.nicheProducts?.subtitleAr ?? ""}
+                  onChange={(e) => updateNiche({ subtitleAr: e.target.value })}
+                  disabled={!(content.nicheProducts?.enabled ?? false)}
+                />
+              </div>
+              <div>
+                <Label htmlFor='niche-viewall'>Button text (English)</Label>
+                <Input
+                  id='niche-viewall'
+                  value={content.nicheProducts?.viewAllText ?? "View All"}
+                  onChange={(e) => updateNiche({ viewAllText: e.target.value })}
+                  disabled={!(content.nicheProducts?.enabled ?? false)}
+                />
+              </div>
+              <div>
+                <Label htmlFor='niche-viewall-ar'>Button text (Arabic)</Label>
+                <Input
+                  id='niche-viewall-ar'
+                  dir='rtl'
+                  value={content.nicheProducts?.viewAllTextAr ?? ""}
+                  onChange={(e) =>
+                    updateNiche({ viewAllTextAr: e.target.value })
+                  }
+                  disabled={!(content.nicheProducts?.enabled ?? false)}
+                />
+              </div>
+            </div>
+            <div className='bg-muted p-3 rounded-md'>
+              <p className='text-sm text-muted-foreground'>
+                <strong>Note:</strong> Only the products you pick below are
+                shown, in the order you pick them. The section stays hidden
+                until at least one product is picked.
+              </p>
+            </div>
+            <HomepageProductPicker
+              selectedIds={content.nicheProducts?.productIds ?? []}
+              onChange={(ids) =>
+                updateNiche({ productIds: ids.length > 0 ? ids : undefined })
+              }
+              disabled={!(content.nicheProducts?.enabled ?? false)}
             />
           </CardContent>
         </Card>

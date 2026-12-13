@@ -36,6 +36,8 @@ export interface LandingTemplateModernProps {
    * Discounted products (used by minimal template)
    */
   discountedProducts?: FeaturedProduct[];
+  /** Hand-picked niche products (rendered by the minimal template). */
+  nicheProducts?: FeaturedProduct[];
 
   /**
    * Categories data for popular categories section

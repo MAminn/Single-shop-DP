@@ -159,6 +159,22 @@ export interface HomepageDiscountedProductsContent {
 }
 
 /**
+ * "Niche Perfumes" section: a titled row of hand-picked products.
+ */
+export interface HomepageNicheProductsContent {
+  enabled: boolean;
+  title: string;
+  titleAr?: string;
+  subtitle?: string;
+  subtitleAr?: string;
+  viewAllText: string;
+  viewAllTextAr?: string;
+  viewAllLink: string;
+  /** Hand-picked product IDs, in the order they should appear. */
+  productIds?: string[];
+}
+
+/**
  * New Arrivals products section content
  */
 export interface HomepageNewArrivalsContent {
@@ -339,6 +355,7 @@ export interface HomepageContent {
   footerCta: HomepageFooterCtaContent;
   discountedProducts?: HomepageDiscountedProductsContent;
   newArrivals?: HomepageNewArrivalsContent;
+  nicheProducts?: HomepageNicheProductsContent;
   marquee?: HomepageMarqueeContent;
   promoLine?: HomepagePromoLineContent;
   contactBanner?: HomepageContactBannerContent;
@@ -463,6 +480,13 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
   discountedProducts: {
     enabled: true,
     title: "Offers",
+    viewAllText: "View All",
+    viewAllLink: "/shop",
+  },
+  nicheProducts: {
+    enabled: false,
+    title: "Niche Perfumes",
+    subtitle: "",
     viewAllText: "View All",
     viewAllLink: "/shop",
   },

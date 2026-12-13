@@ -6,6 +6,7 @@ import { useTemplate } from "#root/frontend/contexts/TemplateContext";
 import type { LandingTemplateModernProps } from "#root/components/template-system";
 import type { HomepageContent } from "#root/shared/types/homepage-content";
 import type { CategoryStripItem } from "#root/components/shop/CategoryStrip";
+import { orderByIds } from "#root/shared/homepage/order-by-ids";
 import type { NewArrivalProduct } from "#root/components/shop/NewArrivals";
 import { useData } from "vike-react/useData";
 import type { Data } from "./+data";
@@ -44,6 +45,7 @@ function Page() {
     ssrData.homepageContent,
   );
   const [categories, setCategories] = useState<CategoryStripItem[]>([]);
+  const [nicheProducts, setNicheProducts] = useState<FeaturedProduct[]>([]);
   const [newArrivals, setNewArrivals] = useState<NewArrivalProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -286,6 +288,56 @@ function Page() {
     fetchDiscounted();
   }, [homepageContent.discountedProducts?.productIds]);
 
+  // Fetch hand-picked niche products (only those the admin chose, in order)
+  useEffect(() => {
+    const ids = homepageContent.nicheProducts?.productIds;
+    if (!homepageContent.nicheProducts?.enabled || !ids || ids.length === 0) {
+      setNicheProducts([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await trpc.product.search.query({
+          limit: Math.min(ids.length, 24),
+          includeOutOfStock: true,
+          productIds: ids,
+        });
+        if (cancelled || !result.success || !result.result) return;
+        const mapped = result.result.items.map((item) => ({
+          id: item.id,
+          slug: item.slug,
+          name: item.name,
+          price: Number(item.price),
+          discountPrice: item.discountPrice ? Number(item.discountPrice) : null,
+          retailPrice: item.retailPrice ? Number(item.retailPrice) : null,
+          badgeText: item.badgeText ?? null,
+          badgeColor: item.badgeColor ?? null,
+          badgeTextColor: item.badgeTextColor ?? null,
+          stock: item.stock,
+          imageUrl: item.imageUrl
+            ? item.imageUrl.startsWith("http")
+              ? item.imageUrl
+              : `/uploads/${item.imageUrl}`
+            : undefined,
+          images: item.images,
+          categoryName: item.categoryName || "",
+          categories: item.categories,
+          available: item.stock > 0,
+        }));
+        setNicheProducts(orderByIds(mapped, ids));
+      } catch (err) {
+        console.error("Error loading niche products:", err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    homepageContent.nicheProducts?.enabled,
+    homepageContent.nicheProducts?.productIds,
+  ]);
+
   // Get the selected landing template
   const templateEntry = getTemplateComponent("landing", activeLandingTemplateId);
 
@@ -306,6 +358,7 @@ function Page() {
     content: homepageContent,
     featuredProducts,
     discountedProducts,
+    nicheProducts,
     categories,
     categoriesLoading,
     newArrivals,

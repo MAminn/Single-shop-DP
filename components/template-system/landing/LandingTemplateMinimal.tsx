@@ -35,6 +35,7 @@ export interface LandingTemplateMinimalProps {
   content: HomepageContent;
   featuredProducts?: FeaturedProduct[];
   discountedProducts?: FeaturedProduct[];
+  nicheProducts?: FeaturedProduct[];
   categories?: CategoryStripItem[];
   categoriesLoading?: boolean;
   newArrivals?: (NewArrivalProduct & {
@@ -162,6 +163,7 @@ export function LandingTemplateMinimal({
   content,
   featuredProducts = [],
   discountedProducts = [],
+  nicheProducts = [],
   categories = [],
   categoriesLoading = false,
   newArrivals = [],
@@ -236,6 +238,25 @@ export function LandingTemplateMinimal({
 
   // Convert featuredProducts to MinimalProduct[]
   const featuredMinimal: MinimalProduct[] = featuredProducts.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    price: p.price,
+    discountPrice: p.discountPrice,
+    retailPrice: p.retailPrice,
+    badgeText: p.badgeText,
+    badgeColor: p.badgeColor,
+    badgeTextColor: p.badgeTextColor,
+    stock: p.stock,
+    imageUrl: p.imageUrl,
+    images: p.images,
+    categoryName: p.categoryName ?? undefined,
+    available: p.available,
+    categories: p.categories,
+  }));
+
+  // Convert nicheProducts to MinimalProduct[]
+  const nicheMinimal: MinimalProduct[] = nicheProducts.map((p) => ({
     id: p.id,
     slug: p.slug,
     name: p.name,
@@ -427,6 +448,33 @@ export function LandingTemplateMinimal({
               : content.featuredProducts.viewAllText
           }
           className='bg-stone-50'
+          onQuickView={setQuickViewProduct}
+        />
+      )}
+
+      {/* ═══════════════════════════════════════════════
+          NICHE PERFUMES — hand-picked products with title + subtitle
+          ═══════════════════════════════════════════════ */}
+      {content.nicheProducts?.enabled === true && nicheMinimal.length > 0 && (
+        <MinimalProductCarousel
+          products={nicheMinimal}
+          title={
+            locale === "ar" && content.nicheProducts.titleAr
+              ? content.nicheProducts.titleAr
+              : content.nicheProducts.title
+          }
+          subtitle={
+            (locale === "ar" && content.nicheProducts.subtitleAr
+              ? content.nicheProducts.subtitleAr
+              : content.nicheProducts.subtitle) || undefined
+          }
+          viewAllHref={`${content.nicheProducts.viewAllLink || "/shop"}${(content.nicheProducts.viewAllLink || "/shop").includes("?") ? "&" : "?"}section=niche`}
+          viewAllText={
+            locale === "ar" && content.nicheProducts.viewAllTextAr
+              ? content.nicheProducts.viewAllTextAr
+              : content.nicheProducts.viewAllText
+          }
+          className='bg-white'
           onQuickView={setQuickViewProduct}
         />
       )}

@@ -103,6 +103,19 @@ const HomepageContentSchema = z.object({
       productIds: z.array(z.string().uuid()).nullish(),
     })
     .nullish(),
+  nicheProducts: z
+    .object({
+      enabled: z.boolean(),
+      title: z.string(),
+      titleAr: z.string().nullish(),
+      subtitle: z.string().nullish(),
+      subtitleAr: z.string().nullish(),
+      viewAllText: z.string(),
+      viewAllTextAr: z.string().nullish(),
+      viewAllLink: z.string(),
+      productIds: z.array(z.string().uuid()).nullish(),
+    })
+    .nullish(),
   newArrivals: z
     .object({
       enabled: z.boolean(),

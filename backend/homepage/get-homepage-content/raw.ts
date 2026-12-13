@@ -127,6 +127,8 @@ function mergeWithDefaults(
     discountedProducts:
       clean.discountedProducts ?? DEFAULT_HOMEPAGE_CONTENT.discountedProducts,
     newArrivals: clean.newArrivals ?? DEFAULT_HOMEPAGE_CONTENT.newArrivals,
+    nicheProducts:
+      clean.nicheProducts ?? DEFAULT_HOMEPAGE_CONTENT.nicheProducts,
     marquee: clean.marquee ?? DEFAULT_HOMEPAGE_CONTENT.marquee,
     promoLine: clean.promoLine ?? DEFAULT_HOMEPAGE_CONTENT.promoLine,
     contactBanner:
