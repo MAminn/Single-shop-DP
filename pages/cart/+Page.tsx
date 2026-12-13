@@ -1,5 +1,6 @@
 "use client";
 
+import { CartQuickAdd } from "#root/components/template-system/cartPage/CartQuickAdd";
 import { useState, useMemo } from "react";
 import { useTemplate } from "#root/frontend/contexts/TemplateContext";
 import { useCart } from "#root/lib/context/CartContext";
@@ -158,6 +159,7 @@ export default function CartPage() {
     onRemoveCoupon: removePromoCode,
     couponNotice: promoCodeNotice,
     onDismissCouponNotice: clearPromoCodeNotice,
+    extraContent: <CartQuickAdd />,
   };
 
   return <Template.component {...templateProps} />;

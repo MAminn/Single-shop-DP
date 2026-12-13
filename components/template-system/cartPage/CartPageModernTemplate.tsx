@@ -79,6 +79,8 @@ export interface CartPageModernTemplateProps {
   /** Message about a code that stopped being valid on its own. */
   couponNotice?: string | null;
   onDismissCouponNotice?: () => void;
+  /** Optional extra block shown under the offer banner (minimal template: quick-add chips). */
+  extraContent?: React.ReactNode;
 }
 
 /**

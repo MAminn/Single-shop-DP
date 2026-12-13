@@ -1,7 +1,7 @@
 import React from "react";
 import { Trash2, Plus, Minus, ShoppingCart, ArrowRight } from "lucide-react";
 import type { CartPageModernTemplateProps } from "./CartPageModernTemplate";
-import { OfferProgressBanner } from "./OfferProgressBanner";
+import { RewardLadder } from "./RewardLadder";
 import {
   AppliedOffersSavings,
   computeOfferSavingsTotal,
@@ -26,6 +26,7 @@ export function CartPageMinimalTemplate({
   onRemoveCoupon,
   couponNotice,
   onDismissCouponNotice,
+  extraContent,
 }: CartPageModernTemplateProps) {
   const [couponCode, setCouponCode] = React.useState("");
   const [isApplyingCoupon, setIsApplyingCoupon] = React.useState(false);
@@ -108,12 +109,12 @@ export function CartPageMinimalTemplate({
           </h1>
 
           {/* Offer progress banner */}
-          <OfferProgressBanner
-            cartSubtotal={cartSubtotal}
-            cartQuantity={items.reduce((s, i) => s + i.quantity, 0)}
+          <RewardLadder
+            items={items}
             appliedOffers={appliedOffers}
             currency={currency}
           />
+          {extraContent}
 
           <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-12">
 
