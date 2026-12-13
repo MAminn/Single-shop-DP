@@ -18,6 +18,7 @@ import { useTracking } from "#root/frontend/contexts/TrackingContext";
 import { TrackingEventName } from "#root/shared/types/pixel-tracking";
 import { STORE_CURRENCY } from "#root/shared/config/branding";
 import { purchaseEventId } from "#root/shared/tracking/purchase-event-id";
+import { shouldFirePurchase } from "#root/shared/tracking/should-fire-purchase";
 import { useCart } from "#root/lib/context/CartContext";
 import { trpc } from "#root/shared/trpc/client";
 
@@ -62,6 +63,9 @@ export default function OrderConfirmationPage() {
     | null
   >(null);
 
+  // Order total as the server has it; the Paymob redirect carries none.
+  const [verifiedTotal, setVerifiedTotal] = useState<number | null>(null);
+
   // Poll backend when customer returns from Paymob/Stripe before webhook lands
   useEffect(() => {
     if (!orderId) return;
@@ -79,6 +83,11 @@ export default function OrderConfirmationPage() {
             : null;
         if (!cancelled && paymentStatus) {
           setVerifiedPaymentStatus(paymentStatus);
+          const total =
+            result && "result" in result && result.success
+              ? Number(result.result.total)
+              : NaN;
+          if (Number.isFinite(total)) setVerifiedTotal(total);
           if (
             interval &&
             (paymentStatus === "paid" || paymentStatus === "failed")
@@ -140,13 +149,22 @@ export default function OrderConfirmationPage() {
   }, [orderId, isPaymentSuccess, isPaymentPending, clearCart]);
 
   useEffect(() => {
-    if (!orderId || !isPaymentSuccess) return;
+    // Only a payment the server confirms as paid counts. A bare link, a
+    // pending/failed payment or a still-unverified one never fires Purchase.
+    if (
+      !shouldFirePurchase({
+        orderId,
+        isCod,
+        paymentState,
+        verifiedPaymentStatus,
+      })
+    )
+      return;
     // COD orders are never verified at this point — anyone can land here by
     // just submitting the checkout form. Firing Purchase here would let
     // fake orders poison ad-platform optimization for free. This event is
     // relayed later, server-side only, once an admin confirms the order
     // (see backend/orders/update-order-status/deferred-cod-purchase.ts).
-    if (isCod) return;
     if (hasTrackedCompletion.current === orderId) return;
 
     // Persist guard: prevent re-firing on refresh. localStorage (not
@@ -167,7 +185,8 @@ export default function OrderConfirmationPage() {
       /* best-effort */
     }
 
-    const totalValue = orderTotal ? Number.parseFloat(orderTotal) : undefined;
+    const urlTotal = orderTotal ? Number.parseFloat(orderTotal) : undefined;
+    const totalValue = verifiedTotal ?? urlTotal;
 
     // Retrieve cart items saved by checkout page for richer Purchase events
     let purchaseItems:
@@ -199,7 +218,15 @@ export default function OrderConfirmationPage() {
         items: purchaseItems,
       },
     });
-  }, [orderId, orderTotal, isPaymentSuccess, trackEvent]);
+  }, [
+    orderId,
+    orderTotal,
+    isCod,
+    paymentState,
+    verifiedPaymentStatus,
+    verifiedTotal,
+    trackEvent,
+  ]);
 
   return (
     <div className='min-h-screen bg-gray-50 flex items-center justify-center px-4 py-16'>
