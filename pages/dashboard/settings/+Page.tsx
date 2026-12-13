@@ -25,6 +25,7 @@ import {
 } from "#root/components/ui/dialog";
 import { STORE_CURRENCY } from "#root/shared/config/branding";
 import { v7 } from "uuid";
+import { ConfirmDeleteDialog } from "#root/components/dashboard/ConfirmDeleteDialog";
 
 export default function SettingsPage() {
   const [shippingFee, setShippingFee] = useState<string>("");
@@ -62,6 +63,8 @@ export default function SettingsPage() {
   // Coming-soon subscribers state
   interface Subscriber { id: string; email: string; phone?: string | null; subscribedAt: Date | null; notifiedAt: Date | null }
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
+  const [subscriberToDelete, setSubscriberToDelete] =
+    useState<Subscriber | null>(null);
   const [isLoadingSubscribers, setIsLoadingSubscribers] = useState(false);
   const [goLiveSubject, setGoLiveSubject] = useState("");
   const [goLiveBody, setGoLiveBody] = useState("");
@@ -907,17 +910,7 @@ export default function SettingsPage() {
                       <button
                         type='button'
                         title='Remove subscriber'
-                        onClick={async () => {
-                          try {
-                            const r = await trpc.settings.deleteComingSoonSubscriber.mutate({ id: s.id });
-                            if (r.success) {
-                              setSubscribers((prev) => prev.filter((x) => x.id !== s.id));
-                              toast.success("Subscriber removed");
-                            }
-                          } catch {
-                            toast.error("Failed to remove subscriber");
-                          }
-                        }}
+                        onClick={() => setSubscriberToDelete(s)}
                         className='p-1 text-stone-400 hover:text-red-500 transition-colors'
                       >
                         <Trash2 className='h-3.5 w-3.5' />
@@ -1021,6 +1014,25 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+      <ConfirmDeleteDialog
+        target={subscriberToDelete ? { label: subscriberToDelete.email } : null}
+        noun='subscriber'
+        onCancel={() => setSubscriberToDelete(null)}
+        onConfirm={async () => {
+          const s = subscriberToDelete;
+          setSubscriberToDelete(null);
+          if (!s) return;
+          try {
+            const r = await trpc.settings.deleteComingSoonSubscriber.mutate({ id: s.id });
+            if (r.success) {
+              setSubscribers((prev) => prev.filter((x) => x.id !== s.id));
+              toast.success("Subscriber removed");
+            }
+          } catch {
+            toast.error("Failed to remove subscriber");
+          }
+        }}
+      />
     </div>
   );
 }

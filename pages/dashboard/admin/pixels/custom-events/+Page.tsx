@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ConfirmDeleteDialog } from "#root/components/dashboard/ConfirmDeleteDialog";
 import { trpc } from "#root/shared/trpc/client";
 import { toast } from "sonner";
 import type { CustomEventTriggerType } from "#root/shared/types/pixel-tracking";
@@ -116,6 +117,9 @@ const PLATFORM_LABELS: Record<string, string> = {
 
 export default function CustomEventsPage() {
   const [events, setEvents] = useState<CustomEventRow[]>([]);
+  const [eventToDelete, setEventToDelete] = useState<CustomEventRow | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -476,7 +480,7 @@ export default function CustomEventsPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleDelete(event.id)}
+                        onClick={() => setEventToDelete(event)}
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
@@ -714,6 +718,15 @@ export default function CustomEventsPage() {
           </div>
         </DialogContent>
       </Dialog>
+      <ConfirmDeleteDialog
+        target={eventToDelete ? { label: eventToDelete.name } : null}
+        noun='custom event'
+        onCancel={() => setEventToDelete(null)}
+        onConfirm={() => {
+          if (eventToDelete) handleDelete(eventToDelete.id);
+          setEventToDelete(null);
+        }}
+      />
     </div>
   );
 }

@@ -34,6 +34,7 @@ import { usePageContext } from "vike-react/usePageContext";
 import { useDebounce } from "use-debounce";
 import { z } from "zod";
 import { Pagination } from "#root/components/utils/Pagination";
+import { ConfirmDeleteDialog } from "#root/components/dashboard/ConfirmDeleteDialog";
 import { navigate } from "vike/client/router";
 
 // Define product form schema type to match server expectations
@@ -76,6 +77,10 @@ export default function Products() {
   const [lastFetchDate, setLastFetchDate] = useState(new Date());
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<string | null>(null);
   const [productImages, setProductImages] = useState<FileMetadata[]>([]);
   const [isLoadingImages, setIsLoadingImages] = useState(false);
@@ -358,7 +363,9 @@ export default function Products() {
                     <Button
                       variant='destructive'
                       size='sm'
-                      onClick={() => handleDeleteProduct(product.id)}>
+                      onClick={() =>
+                        setProductToDelete({ id: product.id, label: product.name })
+                      }>
                       Delete
                     </Button>
                   </TableCell>
@@ -430,6 +437,15 @@ export default function Products() {
           )}
         </DialogContent>
       </Dialog>
+      <ConfirmDeleteDialog
+        target={productToDelete}
+        noun='product'
+        onCancel={() => setProductToDelete(null)}
+        onConfirm={() => {
+          if (productToDelete) handleDeleteProduct(productToDelete.id);
+          setProductToDelete(null);
+        }}
+      />
     </div>
   );
 }

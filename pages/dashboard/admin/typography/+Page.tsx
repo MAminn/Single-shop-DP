@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "#root/components/ui/dialog";
 import { Loader2, Plus, Trash2, Type } from "lucide-react";
+import { ConfirmDeleteDialog } from "#root/components/dashboard/ConfirmDeleteDialog";
 
 // ─── Types (mirrors backend/typography) ────────────────────────────────────
 
@@ -126,6 +127,10 @@ const DEFAULT_SETTINGS: TypographySettings = {
 
 export default function TypographyPage() {
   const [fonts, setFonts] = useState<CustomFontFile[]>([]);
+  const [fontToDelete, setFontToDelete] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
   const [settings, setSettings] = useState<TypographySettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [savingRole, setSavingRole] = useState<TypographyRoleKey | null>(null);
@@ -320,7 +325,12 @@ export default function TypographyPage() {
                         <button
                           type='button'
                           disabled={deletingId === file.id}
-                          onClick={() => handleDelete(file.id)}
+                          onClick={() =>
+                            setFontToDelete({
+                              id: file.id,
+                              label: `${familyName} ${WEIGHT_LABELS[file.weight] ?? file.weight}${file.style === "italic" ? " Italic" : ""}`,
+                            })
+                          }
                           aria-label={`Remove ${familyName} ${file.weight}`}
                           className='ml-1 rounded-full p-0.5 hover:bg-destructive/10 hover:text-destructive transition-colors'>
                           {deletingId === file.id ? (
@@ -505,6 +515,16 @@ export default function TypographyPage() {
           </div>
         </DialogContent>
       </Dialog>
+      <ConfirmDeleteDialog
+        target={fontToDelete}
+        noun='font file'
+        warning="Text using this font will fall back to the default font."
+        onCancel={() => setFontToDelete(null)}
+        onConfirm={() => {
+          if (fontToDelete) handleDelete(fontToDelete.id);
+          setFontToDelete(null);
+        }}
+      />
     </div>
   );
 }
