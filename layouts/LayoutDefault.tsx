@@ -6,6 +6,7 @@ import { MinimalMobileBottomNav } from "#root/components/template-system/minimal
 import { MinimalComingSoonPage } from "#root/components/template-system/minimal/MinimalComingSoonPage";
 import { MinimalI18nProvider } from "#root/lib/i18n/MinimalI18nContext";
 import { Footer } from "#root/components/globals/Footer";
+import { hidesFooter } from "#root/shared/layout/footer-visibility";
 import { useContext, useEffect, useRef, useState, memo } from "react";
 import "./style.css";
 import { toast, Toaster } from "sonner";
@@ -45,6 +46,7 @@ function GlobalFooter() {
   const isEditorialLandingPage =
     urlPathname === "/" && getTemplateId("landing") === "landing-editorial";
   if (isEditorialLandingPage) return null;
+  if (hidesFooter(urlPathname)) return null;
 
   const landingTemplate = getTemplateId("landing");
   if (landingTemplate === "landing-minimal") {
