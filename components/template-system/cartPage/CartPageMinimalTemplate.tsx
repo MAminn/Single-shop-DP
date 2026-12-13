@@ -90,6 +90,12 @@ export function CartPageMinimalTemplate({
     appliedOffers,
     totals.discount ?? 0,
   );
+  const hasFreeShipping = appliedOffers.some((o) => o.freeShipping);
+  const originalTotal = items.reduce(
+    (s, i) => s + (i.originalPrice ?? i.price) * i.quantity,
+    0,
+  );
+  const showOriginalTotal = originalTotal > totals.grandTotal + 0.001;
 
   return (
     <>
@@ -460,11 +466,22 @@ export function CartPageMinimalTemplate({
                   />
                   <div className="flex justify-between text-[13px] text-gray-600">
                     <span>Shipping</span>
-                    <span>{totals.shipping != null && totals.shipping > 0 ? `${totals.shipping.toFixed(2)} ${currency}` : "Calculated at checkout"}</span>
+                    {hasFreeShipping ? (
+                      <span className="font-semibold text-emerald-700">FREE</span>
+                    ) : (
+                      <span>{totals.shipping != null && totals.shipping > 0 ? `${totals.shipping.toFixed(2)} ${currency}` : "Calculated at checkout"}</span>
+                    )}
                   </div>
                   <div className="pt-3 border-t border-gray-200 flex justify-between text-[15px] font-semibold text-gray-900">
                     <span>Total</span>
-                    <span>{totals.grandTotal.toFixed(2)} {currency}</span>
+                    <span>
+                      {showOriginalTotal && (
+                        <span className="mr-2 text-[13px] font-medium text-red-600 line-through">
+                          {originalTotal.toFixed(2)} {currency}
+                        </span>
+                      )}
+                      {totals.grandTotal.toFixed(2)} {currency}
+                    </span>
                   </div>
                 </div>
 

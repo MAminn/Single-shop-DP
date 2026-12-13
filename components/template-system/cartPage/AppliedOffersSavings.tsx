@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronDown, Gift } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "#root/lib/utils";
 
 export interface AppliedOfferSummary {
@@ -100,47 +100,24 @@ export function AppliedOffersSavings({
     );
   }
 
-  if (offersTotal <= 0) return null;
+  // One visible row per offer that took money off, each with its own amount.
+  // Free shipping has no amount to show here — it appears on the Shipping row.
+  const discountOffers = appliedOffers.filter((o) => o.discountAmount > 0);
+  if (discountOffers.length === 0) return null;
 
   return (
-    <div className="text-[13px] text-red-600">
-      <button
-        type="button"
-        onClick={toggle}
-        className="flex w-full items-start justify-between gap-2 text-left"
-        aria-expanded={expanded}
-      >
-        <span className="flex min-w-0 items-start gap-1 font-medium">
-          <Gift className="mt-0.5 h-3 w-3 shrink-0" />
-          <span className="leading-snug">
-            Offer savings
-            <ChevronDown
-              className={cn(
-                "ml-1 inline h-3 w-3 align-middle transition-transform",
-                expanded && "rotate-180",
-              )}
-            />
+    <div className="space-y-3 text-[13px] text-emerald-700">
+      {discountOffers.map((offer) => (
+        <div
+          key={offer.name}
+          className="flex items-start justify-between gap-3"
+        >
+          <span className="min-w-0 break-words">{offer.name}</span>
+          <span className="shrink-0 font-semibold">
+            {formatOfferAmount(offer, currency)}
           </span>
-        </span>
-        <span className="shrink-0 font-semibold">
-          −{offersTotal.toFixed(2)} {currency}
-        </span>
-      </button>
-      {expanded && (
-        <div className="ml-4 mt-1.5 space-y-1 border-l border-red-200 pl-3 text-[12px] text-red-600/90">
-          {appliedOffers.map((offer) => (
-            <div
-              key={offer.name}
-              className="flex items-start justify-between gap-2"
-            >
-              <span className="min-w-0 break-words">{offer.name}</span>
-              <span className="shrink-0 font-medium">
-                {formatOfferAmount(offer, currency)}
-              </span>
-            </div>
-          ))}
         </div>
-      )}
+      ))}
     </div>
   );
 }
