@@ -18,6 +18,10 @@ import { moderateReviewProcedure } from "./moderate-review/trpc";
 import { uploadReviewImageProcedure } from "./upload-review-image/trpc";
 import { getProductImagesProcedure } from "./get-product-images/trpc";
 import { getProductByIdProcedure } from "./get-product-by-id/trpc";
+import {
+  listProductsForOrderingProcedure,
+  reorderProductsProcedure,
+} from "./reorder/trpc";
 
 export const productRouter = t.router({
   view: viewProductsProcedure,
@@ -25,6 +29,8 @@ export const productRouter = t.router({
   edit: editProductProcedure,
   delete: deleteProductProcedure,
   stats: productStatsProcedure,
+  listForOrdering: listProductsForOrderingProcedure,
+  reorder: reorderProductsProcedure,
   topSelling: topSellingProcedure,
   revenue: totalRevenueProcedure,
   search: searchProductsProcedure,

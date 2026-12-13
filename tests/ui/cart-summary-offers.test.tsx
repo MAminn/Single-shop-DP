@@ -37,22 +37,25 @@ describe("cart summary shows what each offer took off", () => {
     available: true,
   });
 
-  const cart = renderToStaticMarkup(
-    <CartPageMinimalTemplate
-      items={[item("a", 650, 800), item("b", 650, 800), item("c", 650, 800)]}
-      totals={{
-        subtotal: 1950,
-        grandTotal: 1300,
-        appliedOffers: [offers[0]!, offers[2]!],
-      }}
-    />,
-  );
+  const renderCart = () =>
+    renderToStaticMarkup(
+      <CartPageMinimalTemplate
+        items={[item("a", 650, 800), item("b", 650, 800), item("c", 650, 800)]}
+        totals={{
+          subtotal: 1950,
+          grandTotal: 1300,
+          appliedOffers: [offers[0]!, offers[2]!],
+        }}
+      />,
+    );
 
   it("shows Shipping: FREE as its own row when free shipping applies", () => {
+    const cart = renderCart();
     expect(cart).toMatch(/Shipping<\/span>[^]*?FREE/);
   });
 
   it("shows the original total struck through next to the real total", () => {
+    const cart = renderCart();
     expect(cart).toContain("2400.00 EGP");
     expect(cart).toContain("line-through");
     expect(cart).toContain("1300.00 EGP");

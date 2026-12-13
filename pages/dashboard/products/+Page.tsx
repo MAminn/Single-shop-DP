@@ -286,7 +286,12 @@ export default function Products() {
             <CardTitle>Products</CardTitle>
             <CardDescription>Manage your products</CardDescription>
           </div>
-          <Button onClick={() => setIsAddModalOpen(true)}>Add Product</Button>
+          <div className='flex gap-2'>
+            <Button variant='outline' asChild>
+              <a href='/dashboard/products/order'>Product order</a>
+            </Button>
+            <Button onClick={() => setIsAddModalOpen(true)}>Add Product</Button>
+          </div>
         </CardHeader>
         <CardContent>
           <div className='mb-4 flex items-center justify-center space-x-4'>

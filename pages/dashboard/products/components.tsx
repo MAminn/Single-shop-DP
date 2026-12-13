@@ -1010,27 +1010,15 @@ export function ProductForm({
             )}
           />
 
-          <FormField
-            control={form.control}
-            name='sortOrder'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Sort Order (Optional)</FormLabel>
-                <FormControl>
-                  <Input
-                    type='number'
-                    placeholder='0'
-                    {...field}
-                    value={field.value ?? 0}
-                    onChange={(e) => {
-                      field.onChange(e.target.valueAsNumber);
-                    }}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <p className='text-sm text-muted-foreground'>
+            To change where this product appears in the shop, drag it on the{" "}
+            <a
+              href='/dashboard/products/order'
+              className='underline underline-offset-2'>
+              Product order
+            </a>{" "}
+            page.
+          </p>
 
           <FormField
             control={form.control}
