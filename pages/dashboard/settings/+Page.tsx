@@ -88,6 +88,11 @@ export default function SettingsPage() {
   const [returnsText, setReturnsText] = useState("");
   const [returnsTextAr, setReturnsTextAr] = useState("");
   const [faqs, setFaqs] = useState<Faq[]>([]);
+  const [trustNotes, setTrustNotes] = useState<
+    { text: string; textAr?: string }[]
+  >([]);
+  const [nudgeText, setNudgeText] = useState("");
+  const [nudgeTextAr, setNudgeTextAr] = useState("");
   const [isSavingPageContent, setIsSavingPageContent] = useState(false);
 
   // Fetch current shipping fee on mount
@@ -114,6 +119,9 @@ export default function SettingsPage() {
               setReturnsText(r.result.returnsText ?? "");
               setReturnsTextAr(r.result.returnsTextAr ?? "");
               setFaqs(r.result.faqs ?? []);
+              setTrustNotes(r.result.trustNotes ?? []);
+              setNudgeText(r.result.nudgeText ?? "");
+              setNudgeTextAr(r.result.nudgeTextAr ?? "");
             }
           }).catch(() => {}),
         ]);
@@ -192,6 +200,9 @@ export default function SettingsPage() {
           returnsText: returnsText || undefined,
           returnsTextAr: returnsTextAr || undefined,
           faqs: faqs.filter((f) => f.question.trim() && f.answer.trim()),
+          trustNotes: trustNotes.filter((n) => n.text.trim()),
+          nudgeText: nudgeText.trim() || undefined,
+          nudgeTextAr: nudgeTextAr.trim() || undefined,
         },
       });
       if (result.success) {
@@ -622,6 +633,94 @@ export default function SettingsPage() {
                   onChange={(e) => updateFaq(idx, "answerAr", e.target.value)}
                   rows={2}
                 />
+              </div>
+            ))}
+          </div>
+
+          <div className='space-y-3'>
+            <Label htmlFor='nudgeText'>
+              Nudge above the buy buttons (shown while quantity is 1)
+            </Label>
+            <Input
+              id='nudgeText'
+              placeholder='Add a 2nd bottle and shipping is free'
+              value={nudgeText}
+              onChange={(e) => setNudgeText(e.target.value)}
+              maxLength={160}
+              className='max-w-md'
+            />
+            <Input
+              dir='rtl'
+              placeholder='Arabic (optional)'
+              value={nudgeTextAr}
+              onChange={(e) => setNudgeTextAr(e.target.value)}
+              maxLength={160}
+              className='max-w-md'
+            />
+            <p className='text-xs text-muted-foreground'>
+              Leave empty to hide. This is plain text, so keep it in line with
+              your active offers.
+            </p>
+          </div>
+
+          <div className='space-y-3'>
+            <div className='flex items-center justify-between'>
+              <Label>Trust notes (under the buy buttons)</Label>
+              <Button
+                type='button'
+                variant='outline'
+                size='sm'
+                disabled={trustNotes.length >= 6}
+                onClick={() => setTrustNotes((prev) => [...prev, { text: "" }])}>
+                <Plus className='h-4 w-4 mr-1' />
+                Add note
+              </Button>
+            </div>
+            {trustNotes.length === 0 && (
+              <p className='text-xs text-muted-foreground'>
+                None yet. Examples: Cash on delivery, 14-day returns, Ships in
+                2-5 days.
+              </p>
+            )}
+            {trustNotes.map((note, idx) => (
+              <div key={idx} className='flex flex-wrap items-center gap-2'>
+                <Input
+                  placeholder='Cash on delivery'
+                  value={note.text}
+                  maxLength={120}
+                  onChange={(e) =>
+                    setTrustNotes((prev) =>
+                      prev.map((n, i) =>
+                        i === idx ? { ...n, text: e.target.value } : n,
+                      ),
+                    )
+                  }
+                  className='max-w-xs'
+                />
+                <Input
+                  dir='rtl'
+                  placeholder='Arabic (optional)'
+                  value={note.textAr ?? ""}
+                  maxLength={120}
+                  onChange={(e) =>
+                    setTrustNotes((prev) =>
+                      prev.map((n, i) =>
+                        i === idx ? { ...n, textAr: e.target.value } : n,
+                      ),
+                    )
+                  }
+                  className='max-w-xs'
+                />
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  className='h-7 w-7 p-0'
+                  onClick={() =>
+                    setTrustNotes((prev) => prev.filter((_, i) => i !== idx))
+                  }>
+                  <Trash2 className='h-4 w-4 text-red-500' />
+                </Button>
               </div>
             ))}
           </div>

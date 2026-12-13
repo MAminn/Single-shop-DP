@@ -9,6 +9,11 @@ export type ProductPageContent = {
   returnsText?: string;
   returnsTextAr?: string;
   faqs?: Array<{ question: string; questionAr?: string; answer: string; answerAr?: string }>;
+  /** Short reassurance lines under the buy buttons, e.g. "Cash on delivery". */
+  trustNotes?: Array<{ text: string; textAr?: string }>;
+  /** Line shown above the buy buttons while the quantity is 1, e.g. "Add a 2nd bottle and shipping is free". */
+  nudgeText?: string;
+  nudgeTextAr?: string;
 };
 
 /**

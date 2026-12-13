@@ -48,6 +48,7 @@ import { cn } from "#root/lib/utils";
 import { getStoreOwnerId } from "#root/shared/config/store";
 import type { HomepageContent } from "#root/shared/types/homepage-content";
 import { navigate } from "vike/client/router";
+import { buildInfoBoxes, splitNotes } from "#root/shared/product-page/info-boxes";
 
 /* ═══════════════════════════════════════════════════════════════════
    Props
@@ -103,6 +104,9 @@ export function ProductPageMinimal({
     returnsText?: string;
     returnsTextAr?: string;
     faqs?: Array<{ question: string; questionAr?: string; answer: string; answerAr?: string }>;
+    trustNotes?: Array<{ text: string; textAr?: string }>;
+    nudgeText?: string;
+    nudgeTextAr?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -517,6 +521,16 @@ export function ProductPageMinimal({
 
           {/* ── COLUMN 2: Product Info + Inline Carousels ── */}
           <div className='space-y-3'>
+            {/* Eyebrow: who it is for */}
+            {(() => {
+              const g = isAr && product.fragranceInfo?.genderAr ? product.fragranceInfo.genderAr : product.fragranceInfo?.gender;
+              return g ? (
+                <p className='text-[11px] uppercase tracking-[0.18em] text-gray-500'>
+                  {isAr ? `لـ ${g}` : `For ${g}`}
+                </p>
+              ) : null;
+            })()}
+
             {/* Product Name + Share/Wishlist on same row */}
             <div className='flex items-start gap-2'>
               <h1 className='flex-1 text-xl lg:text-2xl font-medium text-gray-900 leading-tight'>
@@ -664,6 +678,28 @@ export function ProductPageMinimal({
               </p>
             )}
 
+            {/* ── Quick facts: Lasts / Intensity / Concentration / Wear it ── */}
+            {(() => {
+              const boxes = buildInfoBoxes(product.fragranceInfo, isAr);
+              if (boxes.length === 0) return null;
+              return (
+                <div className='grid grid-cols-2 gap-2'>
+                  {boxes.map((box) => (
+                    <div
+                      key={box.key}
+                      className='rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5'>
+                      <p className='text-[10px] uppercase tracking-[0.14em] text-gray-500'>
+                        {box.label}
+                      </p>
+                      <p className='mt-0.5 text-sm font-semibold text-gray-900 leading-snug'>
+                        {box.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
             {/* ── Promo text line (CMS-driven) ── */}
             {/* {(() => {
               const promoText =
@@ -688,6 +724,19 @@ export function ProductPageMinimal({
                   strikethroughMap={strikethroughMap}
                 />
               )}
+
+              {/* Nudge toward the next quantity (text set in Settings) */}
+              {product.available &&
+                quantity === 1 &&
+                (isAr
+                  ? pageContent?.nudgeTextAr || pageContent?.nudgeText
+                  : pageContent?.nudgeText) && (
+                  <p className='rounded-md bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800'>
+                    {isAr
+                      ? pageContent?.nudgeTextAr || pageContent?.nudgeText
+                      : pageContent?.nudgeText}
+                  </p>
+                )}
 
               {/* Quantity stepper + Add to Cart, side by side */}
               <div className='flex items-stretch gap-2'>
@@ -736,26 +785,27 @@ export function ProductPageMinimal({
                   {t("buy_now")}
                 </Button>
               )}
+
+              {/* Trust notes (text set in Settings) */}
+              {pageContent?.trustNotes && pageContent.trustNotes.length > 0 && (
+                <ul className='flex flex-wrap gap-x-4 gap-y-1.5 pt-1'>
+                  {pageContent.trustNotes.map((note, idx) => (
+                    <li
+                      key={idx}
+                      className='flex items-center gap-1.5 text-xs text-gray-600'>
+                      <Check className='w-3.5 h-3.5 text-emerald-600' />
+                      {isAr ? note.textAr || note.text : note.text}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* ── Product info accordion: Scent Notes / About / Shipping / Returns / FAQs / Details / Best Layered With ── */}
-            <Accordion type='single' collapsible defaultValue='scent-notes' className='pt-2 border-t border-gray-100'>
+            <Accordion type='single' collapsible className='pt-2 border-t border-gray-100'>
               {(() => {
                 const info = product.fragranceInfo;
-                const tagline = isAr && info?.taglineAr ? info.taglineAr : info?.tagline;
-                const topNotes = toSimpleText(
-                  isAr && info?.topNotesAr ? info.topNotesAr : info?.topNotes,
-                );
-                const middleNotes = toSimpleText(
-                  isAr && info?.middleNotesAr ? info.middleNotesAr : info?.middleNotes,
-                );
-                const baseNotes = toSimpleText(
-                  isAr && info?.baseNotesAr ? info.baseNotesAr : info?.baseNotes,
-                );
                 const ingredients = isAr && info?.ingredientsAr ? info.ingredientsAr : info?.ingredients;
-                const badges = info?.badges ?? [];
-                const hasScentNotes =
-                  tagline || topNotes || middleNotes || baseNotes || ingredients || badges.length > 0;
 
                 const about = isAr && info?.aboutAr ? info.aboutAr : info?.about;
                 const scentIntensity =
@@ -766,71 +816,6 @@ export function ProductPageMinimal({
 
                 return (
                   <>
-                    {hasScentNotes && (
-                      <AccordionItem value='scent-notes'>
-                        <AccordionTrigger className='text-base font-bold'>{isAr ? "نوتات العطر" : "Scent Notes"}</AccordionTrigger>
-                        <AccordionContent>
-                          <div className='bg-gray-50 p-4 space-y-3'>
-                            {tagline && (
-                              <p className='text-sm text-gray-800 font-medium'>
-                                <span className='font-bold'>
-                                  {isAr ? "هذا العطر: " : "This perfume is: "}
-                                </span>
-                                {tagline}
-                              </p>
-                            )}
-                            <div className='space-y-1'>
-                              {topNotes && (
-                                <p className='py-1 border-b border-gray-200'>
-                                  <span className='text-sm font-bold text-gray-900'>
-                                    {isAr ? "المقدمة: " : "Top: "}
-                                  </span>
-                                  <span className='text-sm font-light text-gray-600'>{topNotes}</span>
-                                </p>
-                              )}
-                              {middleNotes && (
-                                <p className='py-1 border-b border-gray-200'>
-                                  <span className='text-sm font-bold text-gray-900'>
-                                    {isAr ? "القلب: " : "Middle: "}
-                                  </span>
-                                  <span className='text-sm font-light text-gray-600'>{middleNotes}</span>
-                                </p>
-                              )}
-                              {baseNotes && (
-                                <p className='py-1'>
-                                  <span className='text-sm font-bold text-gray-900'>
-                                    {isAr ? "القاعدة: " : "Base: "}
-                                  </span>
-                                  <span className='text-sm font-light text-gray-600'>{baseNotes}</span>
-                                </p>
-                              )}
-                            </div>
-                            {ingredients && (
-                              <p className='text-xs text-gray-600 font-medium leading-relaxed border-t border-gray-200 pt-3'>
-                                <span className='font-bold text-lg text-gray-800'>
-                                  {isAr ? "المكونات: " : "Ingredients: "}
-                                </span>
-                                <span className='text-sm text-gray-600 font-light'>
-                                  {ingredients}
-                                </span>
-                              </p>
-                            )}
-                            {badges.length > 0 && (
-                              <div className='flex flex-wrap gap-2 pt-1'>
-                                {badges.map((badge) => (
-                                  <span
-                                    key={badge}
-                                    className='text-xs font-semibold px-2 py-1 rounded-full bg-white border border-gray-200 text-gray-800'>
-                                    {badge}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    )}
-
                     {hasAbout && (
                       <AccordionItem value='about'>
                         <AccordionTrigger className='text-base font-bold'>{isAr ? "عن العطر" : "About"}</AccordionTrigger>
@@ -892,6 +877,17 @@ export function ProductPageMinimal({
                               )}
                             </div>
                           </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    )}
+
+                    {ingredients && (
+                      <AccordionItem value='ingredients'>
+                        <AccordionTrigger className='text-base font-bold'>{isAr ? "المكونات" : "Ingredients"}</AccordionTrigger>
+                        <AccordionContent>
+                          <p className='text-sm text-gray-700 font-medium leading-relaxed whitespace-pre-line'>
+                            {ingredients}
+                          </p>
                         </AccordionContent>
                       </AccordionItem>
                     )}
@@ -999,6 +995,105 @@ export function ProductPageMinimal({
           </div>
         </div>
       </div>
+
+      {/* ═══════════════════════════════════════════════
+          HOW IT SMELLS — notes pyramid + the story
+          ═══════════════════════════════════════════════ */}
+      {(() => {
+        const info = product.fragranceInfo;
+        const pick = (en?: string, ar?: string) =>
+          isAr && ar?.trim() ? ar : en;
+        const layers = [
+          {
+            key: "top",
+            label: isAr ? "المقدمة" : "Top",
+            notes: splitNotes(pick(info?.topNotes, info?.topNotesAr)).map((n) => toSimpleText(n) ?? n),
+            tint: "bg-amber-50",
+          },
+          {
+            key: "middle",
+            label: isAr ? "القلب" : "Heart",
+            notes: splitNotes(pick(info?.middleNotes, info?.middleNotesAr)).map((n) => toSimpleText(n) ?? n),
+            tint: "bg-orange-50",
+          },
+          {
+            key: "base",
+            label: isAr ? "القاعدة" : "Base",
+            notes: splitNotes(pick(info?.baseNotes, info?.baseNotesAr)).map((n) => toSimpleText(n) ?? n),
+            tint: "bg-stone-100",
+          },
+        ].filter((l) => l.notes.length > 0);
+        const story = pick(info?.about, info?.aboutAr);
+        const tagline = pick(info?.tagline, info?.taglineAr);
+        const badges = info?.badges ?? [];
+        if (layers.length === 0 && !story && !tagline) return null;
+        return (
+          <section
+            dir={isAr ? "rtl" : "ltr"}
+            className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-gray-100'>
+            <div
+              className={cn(
+                "grid gap-8",
+                layers.length > 0 && (story || tagline) ? "md:grid-cols-2" : "grid-cols-1",
+              )}>
+              {layers.length > 0 && (
+                <div>
+                  <h2 className='text-lg font-semibold text-gray-900 mb-4'>
+                    {isAr ? "كيف تكون رائحته" : "How it smells"}
+                  </h2>
+                  <div className='space-y-2'>
+                    {layers.map((layer) => (
+                      <div
+                        key={layer.key}
+                        className={cn("rounded-lg px-4 py-3", layer.tint)}>
+                        <p className='text-[10px] uppercase tracking-[0.18em] text-gray-500'>
+                          {layer.label}
+                        </p>
+                        <div className='mt-1.5 flex flex-wrap gap-1.5'>
+                          {layer.notes.map((note) => (
+                            <span
+                              key={note}
+                              className='rounded-full bg-white/80 border border-gray-200 px-2.5 py-0.5 text-xs text-gray-800'>
+                              {note}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {(story || tagline) && (
+                <div>
+                  <h2 className='text-lg font-semibold text-gray-900 mb-4'>
+                    {isAr ? "القصة" : "The story"}
+                  </h2>
+                  {tagline && (
+                    <p className='text-sm font-medium text-gray-900 mb-2'>
+                      {isAr ? "هذا العطر: " : "This perfume is: "}
+                      {tagline}
+                    </p>
+                  )}
+                  <p className='text-sm leading-relaxed text-gray-700 whitespace-pre-line'>
+                    {story}
+                  </p>
+                  {badges.length > 0 && (
+                    <div className='flex flex-wrap gap-2 pt-3'>
+                      {badges.map((badge) => (
+                        <span
+                          key={badge}
+                          className='text-xs font-semibold px-2 py-1 rounded-full bg-white border border-gray-200 text-gray-800'>
+                          {badge}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* ═══════════════════════════════════════════════
           STICKY ADD TO CART BAR

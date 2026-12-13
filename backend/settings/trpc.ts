@@ -219,6 +219,17 @@ export const settingsRouter = router({
             )
             .max(20)
             .optional(),
+          trustNotes: z
+            .array(
+              z.object({
+                text: z.string().max(120),
+                textAr: z.string().max(120).optional(),
+              }),
+            )
+            .max(6)
+            .optional(),
+          nudgeText: z.string().max(160).optional(),
+          nudgeTextAr: z.string().max(160).optional(),
         }),
       }),
     )
