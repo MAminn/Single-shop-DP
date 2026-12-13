@@ -16,6 +16,7 @@ import {
   deleteOffer,
   evaluateOffers,
   evaluateOffersSchema,
+  getProductLabels,
   listActiveOffers,
   listAllOffers,
   updateOffer,
@@ -43,6 +44,15 @@ export const offersRouter = t.router({
       listAllOffers().pipe(provideDatabase(ctx))
     ).then(serializeBackendEffectResult);
   }),
+
+  /** Admin: product names for the IDs saved on an offer */
+  productLabels: adminProcedure
+    .input(z.object({ ids: z.array(z.string().uuid()).max(500) }))
+    .query(async ({ ctx, input }) => {
+      return await runBackendEffect(
+        getProductLabels(input.ids).pipe(provideDatabase(ctx))
+      ).then(serializeBackendEffectResult);
+    }),
 
   /** Admin: create an offer */
   create: adminProcedure.input(createOfferSchema).mutation(async ({ ctx, input }) => {

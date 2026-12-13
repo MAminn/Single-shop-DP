@@ -1590,6 +1590,15 @@ export const cartOffer = pgTable("cart_offer", {
    *   { type: "free_items"; quantity: number; which: "cheapest" | "most_expensive" }
    */
   reward: jsonb("reward").notNull().$type<OfferReward>(),
+  /**
+   * Products this offer never applies to. They are left out of the cart
+   * before the offer's condition and reward are worked out: they don't count
+   * toward quantities or totals and are never discounted or given free.
+   */
+  excludedProductIds: jsonb("excluded_product_ids")
+    .notNull()
+    .default([])
+    .$type<string[]>(),
   startsAt: timestamp("starts_at", { withTimezone: true, mode: "date" }),
   endsAt: timestamp("ends_at", { withTimezone: true, mode: "date" }),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })

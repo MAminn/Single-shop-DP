@@ -1,12 +1,13 @@
 import { query } from "#root/shared/database/drizzle/db";
 import {
   cartOffer,
+  product,
   type CartOfferRow,
   type OfferCondition,
   type OfferReward,
 } from "#root/shared/database/drizzle/schema";
 import { ServerError } from "#root/shared/error/server";
-import { and, asc, eq, isNull, lte, gte, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, gte, or } from "drizzle-orm";
 import { Effect } from "effect";
 import { z } from "zod";
 
@@ -76,6 +77,8 @@ export const createOfferSchema = z.object({
   isExclusive: z.boolean().default(false),
   condition: conditionSchema,
   reward: rewardSchema,
+  /** Products the offer never applies to. Omitted on update = unchanged. */
+  excludedProductIds: z.array(z.string().uuid()).optional(),
   startsAt: z.coerce.date().optional(),
   endsAt: z.coerce.date().optional(),
 });
@@ -210,6 +213,21 @@ function rewardLabel(reward: OfferReward): string {
   }
 }
 
+/** The cart as one offer sees it, with that offer's excluded products removed. */
+function withoutExcluded(
+  excludedProductIds: string[] | null | undefined,
+  cartItems: CartItemInput[],
+  subtotal: number,
+): { cartItems: CartItemInput[]; subtotal: number } {
+  if (!excludedProductIds?.length) return { cartItems, subtotal };
+  const excluded = new Set(excludedProductIds);
+  const kept = cartItems.filter((i) => !excluded.has(i.id));
+  const removedValue = cartItems
+    .filter((i) => excluded.has(i.id))
+    .reduce((s, i) => s + i.price * i.quantity, 0);
+  return { cartItems: kept, subtotal: Math.max(0, subtotal - removedValue) };
+}
+
 // ─── Pure evaluation helper (no Effect, usable inside DB transactions) ───────
 
 /**
@@ -219,8 +237,8 @@ function rewardLabel(reward: OfferReward): string {
  */
 export function applyOffersToCart(
   offers: CartOfferRow[],
-  cartItems: CartItemInput[],
-  subtotal: number,
+  allCartItems: CartItemInput[],
+  allSubtotal: number,
 ): AppliedOffer[] {
   const applied: AppliedOffer[] = [];
   let exclusiveTriggered = false;
@@ -228,6 +246,15 @@ export function applyOffersToCart(
   for (const offer of offers) {
     if (exclusiveTriggered) break;
     const condition = offer.condition as OfferCondition;
+
+    // Products the admin excluded are invisible to this offer: they don't
+    // count toward quantities or totals and are never discounted.
+    const { cartItems, subtotal } = withoutExcluded(
+      offer.excludedProductIds,
+      allCartItems,
+      allSubtotal,
+    );
+    if (cartItems.length === 0) continue;
     if (!conditionMet(condition, cartItems, subtotal)) continue;
 
     const multiplier = rewardMultiplier(condition, cartItems);
@@ -278,32 +305,21 @@ export const listActiveOffers = () =>
 export const evaluateOffers = (input: EvaluateOffersInput) =>
   Effect.gen(function* ($) {
     const offers = yield* $(listActiveOffers());
-    const applied: AppliedOffer[] = [];
-    let exclusiveTriggered = false;
+    return applyOffersToCart(offers, input.cartItems, input.subtotal);
+  });
 
-    for (const offer of offers) {
-      if (exclusiveTriggered) break;
-      const condition = offer.condition as OfferCondition;
-      if (!conditionMet(condition, input.cartItems, input.subtotal)) continue;
-
-      const multiplier = rewardMultiplier(condition, input.cartItems);
-      const reward = effectiveReward(offer.reward as OfferReward, multiplier);
-      const { discountAmount, freeShipping } = computeDiscount(reward, input.cartItems, input.subtotal);
-
-      applied.push({
-        id: offer.id,
-        name: offer.name,
-        description: offer.description,
-        reward,
-        discountAmount,
-        freeShipping,
-        label: rewardLabel(reward),
-      });
-
-      if (offer.isExclusive) exclusiveTriggered = true;
-    }
-
-    return applied;
+/** Admin: names for saved product IDs, so the offer form can show them. */
+export const getProductLabels = (ids: string[]) =>
+  Effect.gen(function* ($) {
+    if (ids.length === 0) return [] as { id: string; name: string }[];
+    return yield* $(
+      query((db) =>
+        db
+          .select({ id: product.id, name: product.name })
+          .from(product)
+          .where(inArray(product.id, ids))
+      )
+    );
   });
 
 /** Admin: list all offers (including inactive) */
@@ -330,6 +346,7 @@ export const createOffer = (input: CreateOfferInput) =>
             isExclusive: input.isExclusive,
             condition: input.condition,
             reward: input.reward,
+            excludedProductIds: input.excludedProductIds ?? [],
             startsAt: input.startsAt ?? null,
             endsAt: input.endsAt ?? null,
           })

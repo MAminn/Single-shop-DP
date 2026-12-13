@@ -407,6 +407,13 @@
       "when": 1796318313819,
       "tag": "0057_futuristic_vivisector",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797182514388,
+      "tag": "0058_offer_excluded_products",
+      "breakpoints": true
     }
   ]
 }

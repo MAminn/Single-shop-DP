@@ -13,6 +13,7 @@ function makeOffer(overrides: Partial<CartOfferRow>): CartOfferRow {
     isExclusive: false,
     condition: { type: "always" },
     reward: { type: "free_shipping" },
+    excludedProductIds: [],
     startsAt: null,
     endsAt: null,
     createdAt: new Date(),
@@ -148,5 +149,50 @@ describe("applyOffersToCart — repeatsPerMultiple (Buy 2 Get 1 scaling with qua
     });
     const applied = applyOffersToCart([offer], [item("p1", 6, 100)], 600);
     expect(applied[0]!.discountAmount).toBe(100); // 50 * 2
+  });
+});
+
+describe("applyOffersToCart — excluded products", () => {
+  const A = "00000000-0000-0000-0000-00000000000a";
+  const B = "00000000-0000-0000-0000-00000000000b";
+  const X = "00000000-0000-0000-0000-0000000000ee";
+
+  const buy2get1 = makeOffer({
+    condition: { type: "quantity_threshold", minQuantity: 3 },
+    reward: { type: "free_items", quantity: 1, which: "cheapest" },
+    excludedProductIds: [X],
+  });
+
+  it("does not count excluded products toward the quantity", () => {
+    // 2 normal + 1 excluded = 3 bottles, but only 2 count.
+    const cart = [item(A, 1, 650), item(B, 1, 650), item(X, 1, 650)];
+    expect(applyOffersToCart([buy2get1], cart, 1950)).toHaveLength(0);
+  });
+
+  it("never gives an excluded product away free", () => {
+    // The excluded bottle is the cheapest, but must not be the free one.
+    const cart = [item(A, 1, 800), item(B, 1, 800), item(X, 1, 100), item(A, 1, 800)];
+    const [offer] = applyOffersToCart([buy2get1], cart, 2500);
+    expect(offer!.discountAmount).toBe(800);
+  });
+
+  it("applies a percentage only to the non-excluded part of the cart", () => {
+    const tenOff = makeOffer({
+      reward: { type: "percentage_off", percentOff: 10 },
+      excludedProductIds: [X],
+    });
+    const cart = [item(A, 1, 1000), item(X, 1, 500)];
+    const [offer] = applyOffersToCart([tenOff], cart, 1500);
+    expect(offer!.discountAmount).toBe(100);
+  });
+
+  it("does not apply at all when the cart only has excluded products", () => {
+    const freeShip = makeOffer({ excludedProductIds: [X] });
+    expect(applyOffersToCart([freeShip], [item(X, 2, 650)], 1300)).toHaveLength(0);
+  });
+
+  it("an offer with no exclusions behaves as before", () => {
+    const freeShip = makeOffer({});
+    expect(applyOffersToCart([freeShip], [item(X, 1, 650)], 650)).toHaveLength(1);
   });
 });

@@ -67,6 +67,7 @@ type CartOfferRow = {
   isExclusive: boolean;
   condition: OfferCondition;
   reward: OfferReward;
+  excludedProductIds: string[];
   startsAt: Date | string | null;
   endsAt: Date | string | null;
   createdAt: Date | string;
@@ -98,6 +99,7 @@ type FormState = {
   isExclusive: boolean;
   condition: OfferCondition;
   reward: OfferReward;
+  excludedProductIds: string[];
   startsAt: string;
   endsAt: string;
 };
@@ -110,6 +112,7 @@ const defaultForm: FormState = {
   isExclusive: false,
   condition: emptyCondition,
   reward: emptyReward,
+  excludedProductIds: [],
   startsAt: "",
   endsAt: "",
 };
@@ -128,6 +131,28 @@ function ProductMultiSelect({
   const [results, setResults] = useState<ProductOption[]>([]);
   const [searching, setSearching] = useState(false);
   const [selectedNames, setSelectedNames] = useState<Record<string, string>>({});
+
+  // Saved offers only store IDs — fetch the names so the badges are readable.
+  useEffect(() => {
+    const missing = selectedIds.filter((id) => !selectedNames[id]);
+    if (missing.length === 0) return;
+    let cancelled = false;
+    trpc.offer.productLabels
+      .query({ ids: missing })
+      .then((res) => {
+        if (cancelled || !res.success || !res.result) return;
+        const labels = res.result as { id: string; name: string }[];
+        setSelectedNames((m) => ({
+          ...m,
+          ...Object.fromEntries(labels.map((p) => [p.id, p.name])),
+        }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedIds.join(",")]);
 
   useEffect(() => {
     let cancelled = false;
@@ -286,19 +311,19 @@ function ConditionFields({
               onChange({ ...condition, minQuantity: Number(e.target.value) })
             }
           />
-          <Label>Restrict to Product IDs (comma-separated, optional)</Label>
-          <Input
-            placeholder="Leave blank for any product"
-            value={condition.productIds?.join(", ") ?? ""}
-            onChange={(e) =>
+          <Label>Only count these products (optional)</Label>
+          <ProductMultiSelect
+            selectedIds={condition.productIds ?? []}
+            onChange={(ids) =>
               onChange({
                 ...condition,
-                productIds: e.target.value
-                  ? e.target.value.split(",").map((s) => s.trim())
-                  : undefined,
+                productIds: ids.length > 0 ? ids : undefined,
               })
             }
           />
+          <p className="text-xs text-muted-foreground">
+            Leave empty to count every product.
+          </p>
           <div className="flex items-center justify-between pt-1">
             <div>
               <Label>Repeat reward per multiple</Label>
@@ -490,6 +515,7 @@ export function Page() {
       isExclusive: offer.isExclusive,
       condition: offer.condition,
       reward: offer.reward,
+      excludedProductIds: offer.excludedProductIds ?? [],
       startsAt: offer.startsAt
         ? new Date(offer.startsAt).toISOString().slice(0, 16)
         : "",
@@ -515,6 +541,7 @@ export function Page() {
         isExclusive: form.isExclusive,
         condition: form.condition,
         reward: form.reward,
+        excludedProductIds: form.excludedProductIds,
         startsAt: form.startsAt ? new Date(form.startsAt) : undefined,
         endsAt: form.endsAt ? new Date(form.endsAt) : undefined,
       };
@@ -758,6 +785,20 @@ export function Page() {
               reward={form.reward}
               onChange={(r) => setForm((f) => ({ ...f, reward: r }))}
             />
+            <div className="space-y-2">
+              <Label>Don't apply to these products (optional)</Label>
+              <ProductMultiSelect
+                selectedIds={form.excludedProductIds}
+                onChange={(ids) =>
+                  setForm((f) => ({ ...f, excludedProductIds: ids }))
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                These products are left out of this offer: they don't count
+                toward the quantity or total, and are never discounted or given
+                free. Everything else works as usual.
+              </p>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
