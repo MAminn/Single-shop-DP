@@ -7,6 +7,7 @@ import { Effect } from "effect";
 import superjson from "superjson";
 import type { Context } from "./context.server";
 import { ServerError } from "#root/shared/error/server.js";
+import { isFullAdmin, isViewer } from "#root/shared/auth/roles";
 
 /**
  * Initialization of tRPC backend
@@ -43,10 +44,41 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
 });
 
 /**
- * Admin procedure - requires admin role (superadmin also passes: it's a superset of admin)
+ * Admin procedure - requires admin role (superadmin also passes: it's a superset of admin).
+ *
+ * A "viewer" account passes too, but only for reads: any attempt to change
+ * something (a mutation) is refused. That keeps a look-but-don't-touch role
+ * safe without every procedure having to know about it.
  */
-export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-	if (ctx.clientSession.role !== "admin" && ctx.clientSession.role !== "superadmin") {
+export const adminProcedure = protectedProcedure.use(async ({ ctx, next, type }) => {
+	const role = ctx.clientSession.role;
+	if (isViewer(role)) {
+		if (type !== "query") {
+			throw new TRPCError({
+				code: "FORBIDDEN",
+				message: "This account is view-only",
+			});
+		}
+	} else if (!isFullAdmin(role)) {
+		throw new TRPCError({
+			code: "FORBIDDEN",
+			message: "Admin access required",
+		});
+	}
+	return next({
+		ctx: {
+			...ctx,
+			clientSession: ctx.clientSession,
+		},
+	});
+});
+
+/**
+ * Full-admin procedure - admin or superadmin, for reads as well as changes.
+ * For things a viewer must not even see: user accounts, ad-platform keys.
+ */
+export const fullAdminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+	if (!isFullAdmin(ctx.clientSession.role)) {
 		throw new TRPCError({
 			code: "FORBIDDEN",
 			message: "Admin access required",

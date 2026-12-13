@@ -7,6 +7,7 @@ import { MinimalComingSoonPage } from "#root/components/template-system/minimal/
 import { MinimalI18nProvider } from "#root/lib/i18n/MinimalI18nContext";
 import { Footer } from "#root/components/globals/Footer";
 import { hidesFooter } from "#root/shared/layout/footer-visibility";
+import { canViewDashboard } from "#root/shared/auth/roles";
 import { useContext, useEffect, useRef, useState, memo } from "react";
 import "./style.css";
 import { toast, Toaster } from "sonner";
@@ -188,7 +189,7 @@ function LayoutShell({
 
   // ── Coming-soon gate (minimal template only) ──────────────────────────────
   const { session } = useContext(AuthContext);
-  const isAdmin = session?.role === "admin" || session?.role === "superadmin";
+  const isAdmin = canViewDashboard(session?.role);
   const [comingSoonMode, setComingSoonMode] = useState(false);
   const BYPASS_PATHS = ["/login", "/register", "/api", "/dashboard"];
 

@@ -12,6 +12,7 @@ import {
   minimalAuthT,
   type MinimalAuthKey,
 } from "#root/lib/i18n/minimal-auth-translations";
+import { canViewDashboard } from "#root/shared/auth/roles";
 
 const formSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -75,7 +76,7 @@ export function MinimalLoginPage() {
 
       toast.success("Login successful");
       const role = (result.data?.user as { role?: string } | null)?.role;
-      if (role === "admin" || role === "superadmin") {
+      if (canViewDashboard(role)) {
         window.location.href = "/dashboard";
       } else {
         window.location.href = "/";

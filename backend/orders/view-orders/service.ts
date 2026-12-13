@@ -1,4 +1,5 @@
 import { orderSearchCondition } from "./search";
+import { canViewDashboard } from "#root/shared/auth/roles";
 import { query } from "#root/shared/database/drizzle/db";
 import {
   file,
@@ -72,7 +73,7 @@ export const viewOrders = (
 
     const { limit, offset, status, dateFrom, dateTo, paymentIssueOnly, suspiciousOnly, search } =
       input;
-    const isAdmin = session.role === "admin" || session.role === "superadmin";
+    const isAdmin = canViewDashboard(session.role);
 
     return yield* $(
       query(async (db) => {

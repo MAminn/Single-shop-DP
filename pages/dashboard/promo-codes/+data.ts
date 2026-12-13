@@ -1,4 +1,5 @@
 import type { PageContext } from "vike/types";
+import { canViewDashboard } from "#root/shared/auth/roles";
 import {
   runBackendEffect, // Import runBackendEffect
   serializeBackendEffectResult,
@@ -28,7 +29,7 @@ const DEFAULT_PROMO_SORT_ORDER: z.infer<
 export async function data(ctx: PageContext) {
   const session = ctx.clientSession;
 
-  if (!session || (session.role !== "admin" && session.role !== "superadmin")) {
+  if (!session || !canViewDashboard(session.role)) {
     return {
       success: false,
       error: "Unauthorized",

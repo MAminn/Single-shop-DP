@@ -1,4 +1,5 @@
 import type { ClientSession } from "#root/backend/auth/shared/entities";
+import { canViewDashboard } from "#root/shared/auth/roles";
 import { query } from "#root/shared/database/drizzle/db";
 import { order } from "#root/shared/database/drizzle/schema";
 import { ServerError } from "#root/shared/error/server";
@@ -37,7 +38,7 @@ export const getOrderStats = (
       );
     }
 
-    if (session.role !== "admin" && session.role !== "superadmin") {
+    if (!canViewDashboard(session.role)) {
       return yield* $(
         Effect.fail(
           new ServerError({

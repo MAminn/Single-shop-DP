@@ -158,6 +158,12 @@ function Content({ children }: { children: React.ReactNode }) {
                   products, categories, and orders.
                 </div>
               )}
+              {userRole === "viewer" && (
+                <div className='bg-amber-50 dark:bg-amber-900 p-2 text-sm'>
+                  <strong>View-only account:</strong> you can look at
+                  everything here, but you can't change or delete anything.
+                </div>
+              )}
             </header>
 
             {children}

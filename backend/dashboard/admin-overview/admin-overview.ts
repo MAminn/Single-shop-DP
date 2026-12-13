@@ -1,4 +1,5 @@
 import type { ClientSession } from "#root/backend/auth/shared/entities";
+import { canViewDashboard } from "#root/shared/auth/roles";
 import { query } from "#root/shared/database/drizzle/db";
 import { ServerError } from "#root/shared/error/server";
 import { Effect } from "effect";
@@ -11,7 +12,7 @@ export const getAdminOverview = (
 	session?: ClientSession,
 ) =>
 	Effect.gen(function* ($) {
-		if (!session || (session.role !== "admin" && session.role !== "superadmin")) {
+		if (!session || !canViewDashboard(session.role)) {
 			return yield* $(
 				Effect.fail(
 					new ServerError({

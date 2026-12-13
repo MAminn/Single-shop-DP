@@ -112,7 +112,29 @@ export function DashboardSidebar() {
     },
   ];
 
-  const sections = userRole === "admin" ? adminSections : defaultSections;
+  // A view-only account sees everything it can read, but not the pages
+  // for accounts, ad keys, outgoing emails or store settings.
+  const hiddenFromViewer = [
+    "/dashboard/users",
+    "/dashboard/admin/pixels",
+    "/dashboard/admin/marketing-emails",
+    "/dashboard/admin/popup",
+    "/dashboard/settings",
+    "/dashboard/settings/links",
+  ];
+  const viewerSections = adminSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !hiddenFromViewer.includes(item.href)),
+    }))
+    .filter((section) => section.items.length > 0);
+
+  const sections =
+    userRole === "admin"
+      ? adminSections
+      : userRole === "viewer"
+        ? viewerSections
+        : defaultSections;
 
   const isItemActive = (href: string) =>
     href === "/dashboard" ? urlPathname === href : urlPathname.startsWith(href);

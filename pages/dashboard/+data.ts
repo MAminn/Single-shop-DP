@@ -6,6 +6,7 @@ import {
 import { DatabaseClientService } from "#root/shared/database/drizzle/db";
 import { Effect } from "effect";
 import { redirect } from "vike/abort";
+import { canViewDashboard } from "#root/shared/auth/roles";
 
 export async function data(ctx: Vike.PageContext) {
 	const session = ctx.clientSession;
@@ -18,7 +19,7 @@ export async function data(ctx: Vike.PageContext) {
 	}
 
 	// Single-shop mode: Only admins (and superadmins) can access dashboard
-	if (session.role !== "admin" && session.role !== "superadmin") {
+	if (!canViewDashboard(session.role)) {
 		throw redirect("/");
 	}
 

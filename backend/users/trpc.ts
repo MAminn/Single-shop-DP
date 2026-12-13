@@ -1,4 +1,4 @@
-import { adminProcedure, publicProcedure, router } from "#root/shared/trpc/server";
+import { fullAdminProcedure, publicProcedure, router } from "#root/shared/trpc/server";
 import { z } from "zod";
 import { eq, and, desc, ilike, ne, or, count, sql, sum, inArray } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
@@ -8,7 +8,7 @@ import { TRPCError } from "@trpc/server";
 
 export const usersRouter = router({
   /** Admin-only: list all registered users with pagination */
-  list: adminProcedure
+  list: fullAdminProcedure
     .input(
       z.object({
         limit: z.number().int().min(1).max(100).default(20),
@@ -66,7 +66,7 @@ export const usersRouter = router({
     }),
 
   /** Admin-only: get a single user with their full order history */
-  getById: adminProcedure
+  getById: fullAdminProcedure
     .input(z.object({ id: z.string().min(1) }))
     .query(async ({ ctx, input }) => {
       const db = ctx.db;
@@ -118,14 +118,14 @@ export const usersRouter = router({
     }),
 
   /** Admin-only: create a new user */
-  create: adminProcedure
+  create: fullAdminProcedure
     .input(
       z.object({
         name: z.string().min(1, "Name is required"),
         email: z.string().email("Invalid email"),
         password: z.string().min(8, "Password must be at least 8 characters"),
         phone: z.string().default(""),
-        role: z.enum(["admin", "vendor", "user"]).default("user"),
+        role: z.enum(["admin", "viewer", "vendor", "user"]).default("user"),
         emailVerified: z.boolean().default(false),
       }),
     )
@@ -178,14 +178,14 @@ export const usersRouter = router({
     }),
 
   /** Admin-only: update a user's profile details */
-  update: adminProcedure
+  update: fullAdminProcedure
     .input(
       z.object({
         id: z.string().min(1),
         name: z.string().min(1).optional(),
         email: z.string().email().optional(),
         phone: z.string().optional(),
-        role: z.enum(["admin", "vendor", "user"]).optional(),
+        role: z.enum(["admin", "viewer", "vendor", "user"]).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -206,7 +206,7 @@ export const usersRouter = router({
     }),
 
   /** Admin-only: delete a user and cascade their sessions */
-  delete: adminProcedure
+  delete: fullAdminProcedure
     .input(z.object({ id: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
       const db = ctx.db;
@@ -225,7 +225,7 @@ export const usersRouter = router({
     }),
 
   /** Admin-only: set email verification status */
-  setVerified: adminProcedure
+  setVerified: fullAdminProcedure
     .input(z.object({ id: z.string().min(1), verified: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
       const existing = await ctx.db
@@ -245,7 +245,7 @@ export const usersRouter = router({
     }),
 
   /** Admin-only: admin sets a new password for a user */
-  adminSetPassword: adminProcedure
+  adminSetPassword: fullAdminProcedure
     .input(
       z.object({
         id: z.string().min(1),
@@ -298,7 +298,7 @@ export const usersRouter = router({
     }),
 
   /** Admin-only: get all user emails in one shot (for broadcast targeting) */
-  getAllEmails: adminProcedure.query(async ({ ctx }) => {
+  getAllEmails: fullAdminProcedure.query(async ({ ctx }) => {
     const rows = await ctx.db
       .select({ email: user.email })
       .from(user)
@@ -308,7 +308,7 @@ export const usersRouter = router({
   }),
 
   /** Admin-only: ban/unban a user */
-  setBanned: adminProcedure
+  setBanned: fullAdminProcedure
     .input(z.object({ id: z.string().min(1), banned: z.boolean(), reason: z.string().optional() }))
     .mutation(async ({ ctx, input }) => {
       const existing = await ctx.db
@@ -332,7 +332,7 @@ export const usersRouter = router({
     }),
 
   /** Admin-only: get full behavioral activity + analytics for one user */
-  getActivity: adminProcedure
+  getActivity: fullAdminProcedure
     .input(z.object({ id: z.string().min(1) }))
     .query(async ({ ctx, input }) => {
       const db = ctx.db;

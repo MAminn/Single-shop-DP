@@ -1,4 +1,5 @@
 import { query } from "#root/shared/database/drizzle/db";
+import { canViewDashboard } from "#root/shared/auth/roles";
 import { orderLog, webhookLog } from "#root/shared/database/drizzle/schema";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -47,7 +48,7 @@ export const getOrderActivity = (
   session?: ClientSession,
 ) =>
   Effect.gen(function* ($) {
-    if (!session || (session.role !== "admin" && session.role !== "superadmin")) {
+    if (!session || !canViewDashboard(session.role)) {
       return yield* $(
         Effect.fail(
           new ServerError({

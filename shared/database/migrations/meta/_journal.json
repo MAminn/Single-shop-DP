@@ -428,6 +428,13 @@
       "when": 1797182995432,
       "tag": "0060_archived_order",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797183577387,
+      "tag": "0061_viewer_role",
+      "breakpoints": true
     }
   ]
 }

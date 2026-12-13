@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { v7 } from "uuid";
 
-export const userRole = pgEnum("user_role", ["admin", "vendor", "user", "superadmin"]);
+export const userRole = pgEnum("user_role", ["admin", "vendor", "user", "superadmin", "viewer"]);
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),

@@ -11,6 +11,7 @@ import { Link } from "#root/components/utils/Link";
 import { useLayoutSettings } from "#root/frontend/contexts/LayoutSettingsContext";
 import { MinimalLoginPage } from "#root/components/template-system/minimal/MinimalLoginPage";
 import { authClient } from "#root/lib/auth-client.js";
+import { canViewDashboard } from "#root/shared/auth/roles";
 
 const formSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -63,7 +64,7 @@ export default function Page() {
 
       // Redirect based on role
       const role = (result.data?.user as { role?: string } | null)?.role;
-      if (role === "admin" || role === "superadmin") {
+      if (canViewDashboard(role)) {
         window.location.href = "/dashboard";
       } else {
         window.location.href = "/";

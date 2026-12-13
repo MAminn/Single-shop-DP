@@ -36,8 +36,8 @@ interface UserActivityData {
 
 const PAGE_SIZE = 20;
 
-const createUserSchema = z.object({ name: z.string().min(1), email: z.string().email(), password: z.string().min(8), phone: z.string().default(""), role: z.enum(["admin", "vendor", "user"]), emailVerified: z.boolean() });
-const editUserSchema = z.object({ name: z.string().min(1).optional(), email: z.string().email().optional(), phone: z.string().optional(), role: z.enum(["admin", "vendor", "user"]).optional() });
+const createUserSchema = z.object({ name: z.string().min(1), email: z.string().email(), password: z.string().min(8), phone: z.string().default(""), role: z.enum(["admin", "viewer", "vendor", "user"]), emailVerified: z.boolean() });
+const editUserSchema = z.object({ name: z.string().min(1).optional(), email: z.string().email().optional(), phone: z.string().optional(), role: z.enum(["admin", "viewer", "vendor", "user"]).optional() });
 const setPasswordSchema = z.object({ newPassword: z.string().min(8) });
 type CreateUserValues = z.infer<typeof createUserSchema>;
 type EditUserValues = z.infer<typeof editUserSchema>;
@@ -104,7 +104,7 @@ export default function UsersPage() {
     finally { setIsSubmitting(false); }
   };
 
-  const openEdit = (u: UserRow) => { setEditUser(u); editForm.reset({ name: u.name, email: u.email, phone: u.phone ?? "", role: u.role as "admin" | "vendor" | "user" }); };
+  const openEdit = (u: UserRow) => { setEditUser(u); editForm.reset({ name: u.name, email: u.email, phone: u.phone ?? "", role: u.role as "admin" | "viewer" | "vendor" | "user" }); };
 
   const handleEdit = async (values: EditUserValues) => {
     if (!editUser) return;
@@ -298,7 +298,7 @@ export default function UsersPage() {
             </div>
             <div className="space-y-1">
               <Label>Role</Label>
-              <Select defaultValue="user" onValueChange={(val) => createForm.setValue("role", val as "admin" | "vendor" | "user")}>
+              <Select defaultValue="user" onValueChange={(val) => createForm.setValue("role", val as "admin" | "viewer" | "vendor" | "user")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="user">User</SelectItem>
@@ -346,7 +346,7 @@ export default function UsersPage() {
             </div>
             <div className="space-y-1">
               <Label>Role</Label>
-              <Select defaultValue={editUser?.role ?? "user"} onValueChange={(val) => editForm.setValue("role", val as "admin" | "vendor" | "user")}>
+              <Select defaultValue={editUser?.role ?? "user"} onValueChange={(val) => editForm.setValue("role", val as "admin" | "viewer" | "vendor" | "user")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="user">User</SelectItem>

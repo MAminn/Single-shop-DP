@@ -25,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "#root/components/ui/dropdown-menu";
+import { canViewDashboard } from "#root/shared/auth/roles";
 
 /**
  * Minimal Navbar — clean design inspired by matchperfumes.com.
@@ -206,7 +207,7 @@ export function MinimalNavbar() {
                         <Heart className="w-4 h-4 text-gray-500" /> Wishlist
                       </Link>
                     </DropdownMenuItem>
-                    {(session.role === "admin" || session.role === "superadmin") && (
+                    {canViewDashboard(session.role) && (
                       <>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
@@ -571,7 +572,7 @@ export function MinimalNavbar() {
                             <Link href='/account?tab=wishlist' className='flex items-center gap-2.5 text-sm text-gray-600 hover:text-black' onClick={handleCloseSheet}>
                               <Heart className="w-4 h-4" /> Wishlist
                             </Link>
-                            {(session.role === "admin" || session.role === "superadmin") && (
+                            {canViewDashboard(session.role) && (
                               <Link href='/dashboard' className='flex items-center gap-2.5 text-sm text-gray-600 hover:text-black' onClick={handleCloseSheet}>
                                 <LayoutDashboard className="w-4 h-4" /> Dashboard
                               </Link>

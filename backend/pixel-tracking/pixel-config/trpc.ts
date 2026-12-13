@@ -2,7 +2,7 @@ import {
   runBackendEffect,
   serializeBackendEffectResult,
 } from "#root/shared/backend/effect";
-import { provideDatabase, adminProcedure, publicProcedure } from "#root/shared/trpc/server";
+import { provideDatabase, fullAdminProcedure, publicProcedure } from "#root/shared/trpc/server";
 import { t } from "#root/shared/trpc/server";
 import {
   listPixelConfigs,
@@ -24,13 +24,13 @@ export const pixelConfigRouter = t.router({
     ).then(serializeBackendEffectResult);
   }),
 
-  list: adminProcedure.query(async ({ ctx }) => {
+  list: fullAdminProcedure.query(async ({ ctx }) => {
     return await runBackendEffect(
       listPixelConfigs().pipe(provideDatabase(ctx)),
     ).then(serializeBackendEffectResult);
   }),
 
-  get: adminProcedure
+  get: fullAdminProcedure
     .input(z.object({ id: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
       return await runBackendEffect(
@@ -38,7 +38,7 @@ export const pixelConfigRouter = t.router({
       ).then(serializeBackendEffectResult);
     }),
 
-  create: adminProcedure
+  create: fullAdminProcedure
     .input(createPixelConfigSchema)
     .mutation(async ({ ctx, input }) => {
       return await runBackendEffect(
@@ -46,7 +46,7 @@ export const pixelConfigRouter = t.router({
       ).then(serializeBackendEffectResult);
     }),
 
-  update: adminProcedure
+  update: fullAdminProcedure
     .input(updatePixelConfigSchema)
     .mutation(async ({ ctx, input }) => {
       return await runBackendEffect(
@@ -54,7 +54,7 @@ export const pixelConfigRouter = t.router({
       ).then(serializeBackendEffectResult);
     }),
 
-  delete: adminProcedure
+  delete: fullAdminProcedure
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
       return await runBackendEffect(
