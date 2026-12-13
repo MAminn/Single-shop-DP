@@ -1,4 +1,4 @@
-import { v7 } from "uuid";
+import { purchaseEventId } from "#root/shared/tracking/purchase-event-id";
 import { orderItem } from "#root/shared/database/drizzle/schema";
 import type { DatabaseClient } from "#root/shared/database/drizzle/db";
 import { eq } from "drizzle-orm";
@@ -50,7 +50,7 @@ export async function sendDeferredCodPurchaseEvent(
   const lastName = rest.length > 0 ? rest.join(" ") : undefined;
 
   const event: TrackingEvent = {
-    eventId: v7(),
+    eventId: purchaseEventId(order.id),
     eventName: TrackingEventName.CHECKOUT_COMPLETED,
     timestamp: Date.now(),
     pageUrl: toAbsoluteUrl(`/order-confirmation?id=${order.id}`),

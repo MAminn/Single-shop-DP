@@ -65,6 +65,8 @@ interface TrackingContextValue {
     data?: {
       ecommerce?: EcommerceEventData;
       customProperties?: Record<string, unknown>;
+      /** Fixed ID for events that must only count once (e.g. Purchase). */
+      eventId?: string;
     },
   ) => void;
   sessionId: string;
@@ -200,10 +202,11 @@ export function TrackingProvider({ children }: { children: ReactNode }) {
       data?: {
         ecommerce?: EcommerceEventData;
         customProperties?: Record<string, unknown>;
+        eventId?: string;
       },
     ) => {
       const event: TrackingEvent = {
-        eventId: v7(),
+        eventId: data?.eventId ?? v7(),
         eventName,
         timestamp: Date.now(),
         pageUrl: typeof window !== "undefined" ? window.location.href : "",

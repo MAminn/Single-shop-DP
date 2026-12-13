@@ -17,6 +17,7 @@ import { Button } from "#root/components/ui/button";
 import { useTracking } from "#root/frontend/contexts/TrackingContext";
 import { TrackingEventName } from "#root/shared/types/pixel-tracking";
 import { STORE_CURRENCY } from "#root/shared/config/branding";
+import { purchaseEventId } from "#root/shared/tracking/purchase-event-id";
 import { useCart } from "#root/lib/context/CartContext";
 import { trpc } from "#root/shared/trpc/client";
 
@@ -148,10 +149,12 @@ export default function OrderConfirmationPage() {
     if (isCod) return;
     if (hasTrackedCompletion.current === orderId) return;
 
-    // Persist guard: prevent re-firing on page refresh
+    // Persist guard: prevent re-firing on refresh. localStorage (not
+    // sessionStorage) so reopening the link in a new tab doesn't fire again;
+    // the fixed event ID below covers other browsers and devices.
     const storageKey = `tracked_checkout_completed:${orderId}`;
     try {
-      if (sessionStorage.getItem(storageKey)) return;
+      if (localStorage.getItem(storageKey)) return;
     } catch {
       /* SSR or private browsing — fall through to ref guard */
     }
@@ -159,7 +162,7 @@ export default function OrderConfirmationPage() {
     hasTrackedCompletion.current = orderId;
 
     try {
-      sessionStorage.setItem(storageKey, "1");
+      localStorage.setItem(storageKey, "1");
     } catch {
       /* best-effort */
     }
@@ -188,6 +191,7 @@ export default function OrderConfirmationPage() {
     }
 
     trackEvent(TrackingEventName.CHECKOUT_COMPLETED, {
+      eventId: purchaseEventId(orderId),
       ecommerce: {
         currency: STORE_CURRENCY,
         value: totalValue,

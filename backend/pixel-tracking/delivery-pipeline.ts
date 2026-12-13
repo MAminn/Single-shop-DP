@@ -201,12 +201,19 @@ export async function processTrackingBeacon(
 
   if (serverConfigs.length === 0) return;
 
+  // Only relay events we hadn't stored yet. An event ID we already have was
+  // relayed before (same Purchase fired twice, two jobs racing), so sending it
+  // again would make the ad platform count it twice.
+  const newEventIds = new Set(insertedRows.map((row) => row.eventId));
+  const toSend = enriched.filter((event) => newEventIds.has(event.eventId));
+  if (toSend.length === 0) return;
+
   // 4. Fan-out to adapters in parallel
   const adapterPromises = serverConfigs
     .map((config) => {
       const adapter = SERVER_ADAPTERS[config.platform];
       if (!adapter) return null;
-      return sendToAdapterAndLog(adapter, enriched, config, insertedRows, db);
+      return sendToAdapterAndLog(adapter, toSend, config, insertedRows, db);
     })
     .filter(Boolean);
 

@@ -75,6 +75,56 @@ describe("Delivery Pipeline — backend/pixel-tracking/delivery-pipeline.ts", ()
       ).resolves.toBeUndefined();
     });
 
+    // A Purchase that reaches the server twice (same fixed event ID) must be
+    // relayed to the ad platforms once, otherwise each copy counts as a sale.
+    const makeFakeDb = (inserted: { id: string; eventId: string }[]) =>
+      ({
+        insert: () => ({
+          values: () =>
+            Object.assign(Promise.resolve(), {
+              onConflictDoNothing: () => ({ returning: async () => inserted }),
+            }),
+        }),
+        select: () => ({
+          from: () => ({
+            where: () => ({
+              execute: async () => [
+                { platform: "meta", enabled: true, enableServerSide: true },
+              ],
+            }),
+          }),
+        }),
+      }) as never;
+
+    it("relays an event the first time it is stored", async () => {
+      const send = vi
+        .spyOn(SERVER_ADAPTERS.meta!, "sendEvents")
+        .mockResolvedValue({ platform: PixelPlatform.META, success: true });
+      await processTrackingBeacon(
+        [makeEvent({ eventId: "purchase_1" })],
+        makeServerContext(),
+        makeFakeDb([{ id: "row-1", eventId: "purchase_1" }]),
+      );
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send.mock.calls[0]![0].map((e) => e.eventId)).toEqual([
+        "purchase_1",
+      ]);
+      send.mockRestore();
+    });
+
+    it("does not relay an event that was already stored", async () => {
+      const send = vi
+        .spyOn(SERVER_ADAPTERS.meta!, "sendEvents")
+        .mockResolvedValue({ platform: PixelPlatform.META, success: true });
+      await processTrackingBeacon(
+        [makeEvent({ eventId: "purchase_1" })],
+        makeServerContext(),
+        makeFakeDb([]),
+      );
+      expect(send).not.toHaveBeenCalled();
+      send.mockRestore();
+    });
+
     it("enriches events with server context before processing", () => {
       const events = [
         makeEvent({ eventId: "a" }),
