@@ -675,6 +675,57 @@ export default function HomepageAdminPage() {
     }
   };
 
+  // Upload a customer photo for one testimonial
+  const handleUploadTestimonialImage = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+    index: number,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type.toLowerCase())) {
+      toast.error("Invalid file type. Only JPG, PNG, and WebP are allowed.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File too large. Maximum size is 5MB.");
+      return;
+    }
+    try {
+      const buffer = new Uint8Array(await file.arrayBuffer());
+      const result = await trpc.homepage.uploadHeroImage.mutate({
+        file: { name: file.name, type: file.type, buffer },
+        preserveAspect: true,
+      });
+      if (result.success && result.data) {
+        const url = result.data.url;
+        setContent((prev) => {
+          const items = [...(prev.testimonials?.items ?? [])];
+          items[index] = {
+            ...items[index],
+            imageUrl: url,
+          } as (typeof items)[number];
+          return {
+            ...prev,
+            testimonials: {
+              ...prev.testimonials!,
+              enabled: prev.testimonials?.enabled ?? false,
+              items,
+            },
+          };
+        });
+        toast.success("Photo uploaded. Remember to save.");
+      } else {
+        toast.error(result.error || "Failed to upload image");
+      }
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast.error("Error uploading image");
+    } finally {
+      event.target.value = "";
+    }
+  };
+
   // Upload brand statement image
   const handleUploadBrandStatementImage = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -3962,6 +4013,53 @@ export default function HomepageAdminPage() {
                         placeholder='محمد أحمد'
                         disabled={!(content.testimonials?.enabled ?? false)}
                       />
+                    </div>
+                  </div>
+                  <div>
+                    <Label className='text-xs'>Customer photo (optional)</Label>
+                    <div className='flex items-center gap-3 mt-1'>
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt=''
+                          className='w-16 h-16 rounded object-cover border'
+                        />
+                      ) : null}
+                      <Input
+                        type='file'
+                        accept='image/jpeg,image/png,image/webp'
+                        disabled={!(content.testimonials?.enabled ?? false)}
+                        onChange={(e) =>
+                          handleUploadTestimonialImage(e, idx)
+                        }
+                      />
+                      {item.imageUrl ? (
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          onClick={() =>
+                            setContent((prev) => {
+                              const items = [
+                                ...(prev.testimonials?.items ?? []),
+                              ];
+                              items[idx] = {
+                                ...items[idx],
+                                imageUrl: undefined,
+                              } as (typeof items)[number];
+                              return {
+                                ...prev,
+                                testimonials: {
+                                  ...prev.testimonials!,
+                                  enabled: prev.testimonials?.enabled ?? false,
+                                  items,
+                                },
+                              };
+                            })
+                          }>
+                          Remove
+                        </Button>
+                      ) : null}
                     </div>
                   </div>
                   <div>

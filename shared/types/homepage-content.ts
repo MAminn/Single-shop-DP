@@ -365,6 +365,8 @@ export interface HomepageContent {
       rating: number;
       review: string;
       reviewAr?: string;
+      /** Customer photo, shown large at the top of the card. */
+      imageUrl?: string;
     }[];
   };
   /** Second scrolling marquee, shown under the hero — separate from the

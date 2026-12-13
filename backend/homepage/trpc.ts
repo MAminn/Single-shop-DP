@@ -217,6 +217,7 @@ const HomepageContentSchema = z.object({
       rating: z.number().min(1).max(5),
       review: z.string(),
       reviewAr: z.string().nullish(),
+      imageUrl: z.string().nullish(),
     })),
   }).nullish(),
   heroMarquee: z

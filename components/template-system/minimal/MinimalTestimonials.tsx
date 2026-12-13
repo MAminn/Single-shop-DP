@@ -11,6 +11,7 @@ interface Testimonial {
   review: string;
   reviewEn: string;
   rating: number;
+  imageUrl?: string;
 }
 
 const DEFAULT_TESTIMONIALS: Testimonial[] = [
@@ -84,6 +85,7 @@ export function MinimalTestimonialsSection() {
                 review: item.reviewAr || item.review,
                 reviewEn: item.review,
                 rating: item.rating,
+                imageUrl: item.imageUrl || undefined,
               })),
             );
           }
@@ -139,7 +141,15 @@ export function MinimalTestimonialsSection() {
             {loopItems.map((item, i) => (
               <div
                 key={i}
-                className='flex-none w-[280px] sm:w-[320px] mr-6 bg-white border border-stone-100 p-6 flex flex-col items-center text-center'>
+                className={`flex-none w-[280px] sm:w-[320px] mr-6 bg-white border border-stone-100 flex flex-col items-center text-center ${item.imageUrl ? "overflow-hidden pb-6 [&>*:not(img)]:px-5" : "p-6"}`}>
+                {item.imageUrl ? (
+                  <img
+                    src={item.imageUrl}
+                    alt={isAr ? item.name : item.nameEn}
+                    loading='lazy'
+                    className='w-full aspect-square object-cover mb-4'
+                  />
+                ) : (
                 <div className='w-16 h-16 rounded-full bg-stone-100 flex items-center justify-center mb-4'>
                   <svg
                     className='w-8 h-8 text-stone-400'
@@ -148,7 +158,9 @@ export function MinimalTestimonialsSection() {
                     <path d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z' />
                   </svg>
                 </div>
-                <h3 className='text-sm font-medium text-stone-900 mb-2'>
+                )}
+                <h3
+                  className={`text-sm font-medium text-stone-900 ${item.imageUrl ? "order-last mt-3" : "mb-2"}`}>
                   {isAr ? item.name : item.nameEn}
                 </h3>
                 <div className='flex items-center gap-0.5 mb-3'>
