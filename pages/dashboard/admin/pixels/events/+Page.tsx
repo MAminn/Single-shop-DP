@@ -211,6 +211,7 @@ export default function AdminPixelEventsPage() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<"all" | "sent" | "failed">("all");
+  const [eventFilter, setEventFilter] = useState<string>("all");
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
 
@@ -222,6 +223,7 @@ export default function AdminPixelEventsPage() {
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
         status: statusFilter,
+        eventName: eventFilter === "all" ? undefined : eventFilter,
       });
 
       if (result.success) {
@@ -247,7 +249,7 @@ export default function AdminPixelEventsPage() {
   useEffect(() => {
     setLoading(true);
     Promise.all([fetchEvents(), fetchStats()]).finally(() => setLoading(false));
-  }, [page, statusFilter]);
+  }, [page, statusFilter, eventFilter]);
 
   const handleArchive = async () => {
     setArchiving(true);
@@ -487,6 +489,27 @@ export default function AdminPixelEventsPage() {
             <CardTitle className='text-base'>Event Log</CardTitle>
             <div className='flex items-center gap-2'>
               <Select
+                value={eventFilter}
+                onValueChange={(v) => {
+                  setEventFilter(v);
+                  setPage(0);
+                }}
+              >
+                <SelectTrigger className='w-[170px] h-8'>
+                  <SelectValue placeholder='Event' />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>All events</SelectItem>
+                  <SelectItem value='checkout_completed'>
+                    Purchases (Checkout Completed)
+                  </SelectItem>
+                  <SelectItem value='checkout_started'>Checkout Started</SelectItem>
+                  <SelectItem value='product_added_to_cart'>Added to Cart</SelectItem>
+                  <SelectItem value='product_viewed'>Product Viewed</SelectItem>
+                  <SelectItem value='page_viewed'>Page Viewed</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select
                 value={statusFilter}
                 onValueChange={(v) => {
                   setStatusFilter(v as "all" | "sent" | "failed");
@@ -524,6 +547,7 @@ export default function AdminPixelEventsPage() {
                       <TableHead>Event</TableHead>
                       <TableHead>Platform</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead className='hidden xl:table-cell'>Event ID</TableHead>
                       <TableHead className='hidden md:table-cell'>Page</TableHead>
                       <TableHead className='hidden lg:table-cell'>Error</TableHead>
                     </TableRow>
@@ -574,6 +598,9 @@ export default function AdminPixelEventsPage() {
                               Failed
                             </Badge>
                           )}
+                        </TableCell>
+                        <TableCell className='hidden xl:table-cell font-mono text-[11px] text-muted-foreground whitespace-nowrap'>
+                          {event.eventId}
                         </TableCell>
                         <TableCell className='hidden md:table-cell max-w-[250px] truncate text-xs text-muted-foreground'>
                           {event.pageUrl
