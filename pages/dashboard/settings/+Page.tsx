@@ -29,6 +29,8 @@ import { ConfirmDeleteDialog } from "#root/components/dashboard/ConfirmDeleteDia
 
 export default function SettingsPage() {
   const [shippingFee, setShippingFee] = useState<string>("");
+  const [lowStockThreshold, setLowStockThreshold] = useState<string>("5");
+  const [isSavingLowStock, setIsSavingLowStock] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -96,6 +98,9 @@ export default function SettingsPage() {
         const [feeResult, presetsResult] = await Promise.all([
           trpc.settings.getShippingFee.query(),
           trpc.settings.getVariantPresets.query(),
+          trpc.settings.getLowStockThreshold.query().then((r) => {
+            if (r.success) setLowStockThreshold(String(r.result));
+          }).catch(() => {}),
           trpc.settings.getComingSoonMode.query().then((r) => {
             if (r.success) setComingSoonModeState(r.result);
           }).catch(() => {}),
@@ -152,6 +157,28 @@ export default function SettingsPage() {
       toast.error("Failed to update shipping fee");
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSaveLowStock = async () => {
+    const threshold = Number.parseInt(lowStockThreshold, 10);
+    if (Number.isNaN(threshold) || threshold < 1) {
+      toast.error("Enter a whole number, 1 or more");
+      return;
+    }
+    setIsSavingLowStock(true);
+    try {
+      const result = await trpc.settings.setLowStockThreshold.mutate({ threshold });
+      if (result.success) {
+        toast.success("Low-stock alert updated");
+        setLowStockThreshold(String(result.result.threshold));
+      } else {
+        toast.error(result.error || "Failed to update the low-stock alert");
+      }
+    } catch {
+      toast.error("Failed to update the low-stock alert");
+    } finally {
+      setIsSavingLowStock(false);
     }
   };
 
@@ -430,6 +457,51 @@ export default function SettingsPage() {
               <>
                 <Save className='mr-2 h-4 w-4' />
                 Save Changes
+              </>
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Low-stock alert */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Low-stock alert</CardTitle>
+          <CardDescription>
+            Warn on the dashboard when a product is running low, before it
+            sells out.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className='space-y-4'>
+          <div className='space-y-2'>
+            <Label htmlFor='lowStockThreshold'>Warn me when this many are left</Label>
+            <div className='flex items-center gap-3'>
+              <Input
+                id='lowStockThreshold'
+                type='number'
+                min='1'
+                step='1'
+                value={lowStockThreshold}
+                onChange={(e) => setLowStockThreshold(e.target.value)}
+                className='max-w-[200px]'
+              />
+              <span className='text-sm text-muted-foreground'>units</span>
+            </div>
+            <p className='text-xs text-muted-foreground'>
+              One number for every product. A product with this many units
+              left, or fewer, shows up in the dashboard alert.
+            </p>
+          </div>
+          <Button onClick={handleSaveLowStock} disabled={isSavingLowStock}>
+            {isSavingLowStock ? (
+              <>
+                <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                Saving...
+              </>
+            ) : (
+              <>
+                <Save className='mr-2 h-4 w-4' />
+                Save
               </>
             )}
           </Button>

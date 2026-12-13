@@ -1,19 +1,27 @@
 import type { ClientSession } from "#root/backend/auth/shared/entities";
 import { query } from "#root/shared/database/drizzle/db";
-import { product } from "#root/shared/database/drizzle/schema";
+import { product, storeSettings } from "#root/shared/database/drizzle/schema";
 import { ServerError } from "#root/shared/error/server";
-import { and, count, eq, gt, lte } from "drizzle-orm";
+import { and, asc, count, eq, gt, lte } from "drizzle-orm";
 import { Effect } from "effect";
 import { z } from "zod";
 
-export const getProductStatsSchema = z.object({
-  lowStockThreshold: z.number().default(5), // Low stock threshold
-});
+export const getProductStatsSchema = z.object({});
+
+export interface LowStockItem {
+  id: string;
+  name: string;
+  stock: number;
+}
 
 export interface ProductStats {
   total: number;
   outOfStock: number;
   lowStock: number;
+  /** Products with this many units left or fewer (set in Settings). */
+  lowStockThreshold: number;
+  /** The lowest-stocked products, fewest first. */
+  lowStockItems: LowStockItem[];
   newThisWeek: number;
 }
 
@@ -58,17 +66,32 @@ export const getProductStats = (
           .where(and(eq(product.stock, 0), eq(product.deleted, false)))
           .then(normalizeCount);
 
+        // The store-wide "running low" number from Settings
+        const settingsRow = await db
+          .select({ threshold: storeSettings.lowStockThreshold })
+          .from(storeSettings)
+          .where(eq(storeSettings.key, "default"))
+          .limit(1);
+        const lowStockThreshold = settingsRow[0]?.threshold ?? 5;
+
+        const lowStockWhere = and(
+          gt(product.stock, 0),
+          lte(product.stock, lowStockThreshold),
+          eq(product.deleted, false),
+        );
+
+        const lowStockItems = await db
+          .select({ id: product.id, name: product.name, stock: product.stock })
+          .from(product)
+          .where(lowStockWhere)
+          .orderBy(asc(product.stock), asc(product.name))
+          .limit(10);
+
         // Get low stock products count
         const lowStockCount = await db
           .select({ count: count() })
           .from(product)
-          .where(
-            and(
-              gt(product.stock, 0),
-              lte(product.stock, input.lowStockThreshold),
-              eq(product.deleted, false),
-            ),
-          )
+          .where(lowStockWhere)
           .then(normalizeCount);
 
         // Get new products count (created in the last 7 days)
@@ -83,6 +106,8 @@ export const getProductStats = (
           total: totalCount,
           outOfStock: outOfStockCount,
           lowStock: lowStockCount,
+          lowStockThreshold,
+          lowStockItems,
           newThisWeek: newProductsCount,
         };
 

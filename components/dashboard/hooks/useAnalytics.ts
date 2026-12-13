@@ -16,6 +16,8 @@ export interface ProductStats {
   total: number;
   outOfStock: number;
   lowStock: number;
+  lowStockThreshold?: number;
+  lowStockItems?: { id: string; name: string; stock: number }[];
   newThisWeek: number;
 }
 

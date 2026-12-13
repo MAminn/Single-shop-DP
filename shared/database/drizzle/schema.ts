@@ -1439,6 +1439,9 @@ export const storeSettings = pgTable("store_settings", {
     .default([])
     .$type<Array<{ id: string; name: string; values: Array<{ value: string; priceModifier?: number }>; defaultValue?: string; strikethroughValues?: string[] }>>(),
   comingSoonMode: boolean("coming_soon_mode").notNull().default(false),
+  /** A product with this many units left (or fewer, but not zero) is
+   * flagged as running low on the admin dashboard. */
+  lowStockThreshold: integer("low_stock_threshold").notNull().default(5),
   /** When on, pending COD orders auto-advance to "processing" (and relay
    * their Purchase pixel) after CoD_AUTO_CONFIRM_DELAY_MS untouched — see
    * backend/orders/cod-auto-confirm/worker.ts. Off by default: an admin

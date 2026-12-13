@@ -91,10 +91,13 @@ function AdminDashboard() {
   const data = fetchData.result;
   const pendingOrdersCount = analytics.orderStats.data?.pending || 0;
   const outOfStockCount = analytics.productStats.data?.outOfStock || 0;
+  const lowStockCount = analytics.productStats.data?.lowStock || 0;
+  const lowStockThreshold = analytics.productStats.data?.lowStockThreshold ?? 5;
+  const lowStockItems = analytics.productStats.data?.lowStockItems ?? [];
 
   return (
     <div className='space-y-6'>
-      {(pendingOrdersCount > 0 || outOfStockCount > 0) && (
+      {(pendingOrdersCount > 0 || outOfStockCount > 0 || lowStockCount > 0) && (
         <Card className='bg-orange-50 border-orange-200 dark:bg-orange-900/20 dark:border-orange-800'>
           <CardHeader>
             <div className='flex items-center'>
@@ -127,6 +130,32 @@ function AdminDashboard() {
                     className='ml-auto text-blue-600'>
                     Check
                   </Link>
+                </li>
+              )}
+              {lowStockCount > 0 && (
+                <li className='text-sm'>
+                  <div className='flex items-center'>
+                    <CircleAlert className='h-4 w-4 text-amber-600 mr-2' />
+                    <span>
+                      {lowStockCount} product{lowStockCount === 1 ? "" : "s"}{" "}
+                      running low ({lowStockThreshold} or fewer left)
+                    </span>
+                    <Link
+                      href='/dashboard/products'
+                      className='ml-auto text-blue-600'>
+                      Check
+                    </Link>
+                  </div>
+                  {lowStockItems.length > 0 && (
+                    <ul className='mt-1 ml-6 text-muted-foreground'>
+                      {lowStockItems.slice(0, 5).map((item) => (
+                        <li key={item.id}>
+                          {item.name} — {item.stock} left
+                        </li>
+                      ))}
+                      {lowStockCount > 5 && <li>and {lowStockCount - 5} more</li>}
+                    </ul>
+                  )}
                 </li>
               )}
             </ul>

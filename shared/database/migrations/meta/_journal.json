@@ -414,6 +414,13 @@
       "when": 1797182514388,
       "tag": "0058_offer_excluded_products",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797182882988,
+      "tag": "0059_low_stock_threshold",
+      "breakpoints": true
     }
   ]
 }

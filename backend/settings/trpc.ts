@@ -51,6 +51,50 @@ export const settingsRouter = router({
       ).then(serializeBackendEffectResult);
     }),
 
+  /** Admin-only: the "running low" number used by the dashboard alert */
+  getLowStockThreshold: adminProcedure.query(async ({ ctx }) => {
+    return runBackendEffect(
+      Effect.gen(function* ($) {
+        const rows = yield* $(
+          query((db) =>
+            db
+              .select({ value: Tables.storeSettings.lowStockThreshold })
+              .from(Tables.storeSettings)
+              .where(eq(Tables.storeSettings.key, "default"))
+              .limit(1),
+          ),
+        );
+        return rows[0]?.value ?? 5;
+      }).pipe(provideDatabase(ctx)),
+    ).then(serializeBackendEffectResult);
+  }),
+
+  /** Admin-only: set when a product counts as running low */
+  setLowStockThreshold: adminProcedure
+    .input(z.object({ threshold: z.number().int().min(1).max(10000) }))
+    .mutation(async ({ ctx, input }) => {
+      return runBackendEffect(
+        Effect.gen(function* ($) {
+          // The settings row may not exist yet on a fresh store.
+          yield* $(
+            query((db) =>
+              db
+                .insert(Tables.storeSettings)
+                .values({ key: "default", lowStockThreshold: input.threshold })
+                .onConflictDoUpdate({
+                  target: Tables.storeSettings.key,
+                  set: {
+                    lowStockThreshold: input.threshold,
+                    updatedAt: new Date(),
+                  },
+                }),
+            ),
+          );
+          return { threshold: input.threshold };
+        }).pipe(provideDatabase(ctx)),
+      ).then(serializeBackendEffectResult);
+    }),
+
   /** Public: storefront and admin can read the active template selection */
   getTemplateSelection: publicProcedure.query(async ({ ctx }) => {
     return runBackendEffect(
