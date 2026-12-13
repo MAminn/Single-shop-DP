@@ -32,6 +32,7 @@ import { envSyncApiPlugin } from "#root/backend/env-sync/api.js";
 import { bootstrapSuperadmin } from "#root/backend/auth/superadmin-bootstrap.js";
 import { startEmailAutomationWorker } from "#root/backend/email-automations/worker.js";
 import { startCodAutoConfirmWorker } from "#root/backend/orders/cod-auto-confirm/worker.js";
+import { startBostaStatusPoller } from "#root/backend/orders/bosta/status-poller.js";
 import { emailUnsubscribeApiPlugin } from "#root/backend/email-subscription/api.js";
 
 // Normalize env vars — Coolify sometimes injects a leading '=' into values
@@ -479,6 +480,7 @@ async function main() {
 
   await startEmailAutomationWorker();
   startCodAutoConfirmWorker();
+  startBostaStatusPoller();
 
   fastify.listen({ port: port, host: "0.0.0.0" }, (err) => {
     console.info(`Server running at http://localhost:${port}`);

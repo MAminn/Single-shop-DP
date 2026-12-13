@@ -234,28 +234,4 @@ export async function trackBostaDelivery(trackingNumber: string): Promise<{
   }
 }
 
-// ─── State mapping ────────────────────────────────────────────────────────────
-
-/** Maps Bosta state code → our internal order status */
-export function mapBostaStateToOrderStatus(
-  stateCode: number,
-): "pending" | "processing" | "shipped" | "delivered" | "cancelled" {
-  switch (stateCode) {
-    case 10: // Package Received
-    case 11: // Waiting for pickup
-      return "processing";
-    case 20: // In Transit
-    case 24: // Exception / On Hold
-    case 30: // Out for Delivery
-    case 40: // Failed Attempt
-      return "shipped";
-    case 45: // Delivered
-      return "delivered";
-    case 46: // Cancelled
-    case 47: // Return In Progress
-    case 48: // Returned to Business
-      return "cancelled";
-    default:
-      return "processing";
-  }
-}
+export { mapBostaStateToOrderStatus } from "./status";

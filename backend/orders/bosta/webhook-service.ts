@@ -1,30 +1,33 @@
 import { query } from "#root/shared/database/drizzle/db";
-import { order } from "#root/shared/database/drizzle/schema";
-import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { z } from "zod";
 import { ServerError } from "#root/shared/error/server";
-import { mapBostaStateToOrderStatus } from "./service";
-import { logOrderEvent, recordWebhookLog } from "#root/backend/orders/order-log";
-import { enqueueReviewCheckForOrder } from "#root/backend/email-automations/triggers/order-delivered";
+import { recordWebhookLog } from "#root/backend/orders/order-log";
+import { applyBostaStatus } from "./apply-status";
+import { normalizeBostaState } from "./status";
 
 // ─── Webhook payload schema ───────────────────────────────────────────────────
-// Bosta sends this JSON body to our webhook URL on every status change.
+// Bosta POSTs this JSON to our webhook URL on every status change.
+// Their docs send `state` as a plain number (45 = Delivered); the tracking API
+// sends { code, value } — accept both.
 
-export const bostaWebhookSchema = z.object({
-  /** Bosta delivery state */
-  state: z.object({
-    code: z.number(),
-    value: z.string(),
-  }),
-  trackingNumber: z.string(),
-  /** The businessReference we set when creating the delivery = our order ID */
-  businessReference: z.string().optional().nullable(),
-  type: z.number().optional(),
-  cod: z.number().optional(),
-  updatedAt: z.string().optional(),
-  /** Raw payload preserved for debugging */
-}).passthrough();
+export const bostaWebhookSchema = z
+  .object({
+    state: z.union([
+      z.number(),
+      z.object({ code: z.number(), value: z.string().optional() }),
+    ]),
+    trackingNumber: z.string().optional().nullable(),
+    /** The businessReference we set when creating the delivery = our order ID */
+    businessReference: z.string().optional().nullable(),
+    type: z.union([z.number(), z.string()]).optional(),
+    cod: z.number().optional(),
+    exceptionReason: z.string().optional().nullable(),
+    exceptionCode: z.number().optional().nullable(),
+    updatedAt: z.string().optional(),
+    timeStamp: z.number().optional(),
+  })
+  .passthrough();
 
 export type BostaWebhookPayload = z.infer<typeof bostaWebhookSchema>;
 
@@ -50,81 +53,53 @@ export const processBostaWebhook = (
       );
     }
 
-    const orderId = payload.businessReference;
-    if (!orderId) {
-      // Bosta can fire webhooks for deliveries not created through us — ignore silently
+    const orderId = payload.businessReference || null;
+    const trackingNumber = payload.trackingNumber || null;
+    if (!orderId && !trackingNumber) {
+      // Nothing to match it to — ignore silently
       return { success: true, skipped: true };
     }
 
-    const mappedStatus = mapBostaStateToOrderStatus(payload.state.code);
+    const state = normalizeBostaState(payload.state);
+    const updatedAt = payload.updatedAt
+      ? payload.updatedAt
+      : payload.timeStamp
+        ? new Date(payload.timeStamp)
+        : null;
 
     // Append-only, independent of the order row's single-slot bostaWebhookData.
-    yield* $(
-      Effect.promise(() =>
-        recordWebhookLog({
-          webhookType: "delivery_status",
-          provider: "bosta",
-          payload: payload as unknown as Record<string, unknown>,
-          orderId,
-        }),
-      ),
-    );
+    if (orderId) {
+      yield* $(
+        Effect.promise(() =>
+          recordWebhookLog({
+            webhookType: "delivery_status",
+            provider: "bosta",
+            payload: payload as unknown as Record<string, unknown>,
+            orderId,
+          }),
+        ),
+      );
+    }
 
     return yield* $(
       query(async (db) => {
-        const existing = await db
-          .select({
-            id: order.id,
-            status: order.status,
-            customerEmail: order.customerEmail,
-            customerName: order.customerName,
-          })
-          .from(order)
-          .where(eq(order.id, orderId))
-          .execute();
+        const result = await applyBostaStatus(db, {
+          orderId,
+          trackingNumber,
+          state,
+          updatedAt,
+          exceptionReason: payload.exceptionReason ?? null,
+          raw: payload as unknown as Record<string, unknown>,
+        });
 
-        if (!existing.length) {
+        if (!result.matched) {
           // Delivery not linked to an order we know about — ignore
           return { success: true, skipped: true };
         }
 
-        const previousStatus = existing[0]!.status;
-
-        await db
-          .update(order)
-          .set({
-            status: mappedStatus,
-            bostaStatus: payload.state.value,
-            bostaStatusCode: String(payload.state.code),
-            bostaStatusUpdatedAt: payload.updatedAt ? new Date(payload.updatedAt) : new Date(),
-            bostaWebhookData: payload as unknown as Record<string, unknown>,
-            updatedAt: new Date(),
-          })
-          .where(eq(order.id, orderId))
-          .execute();
-
-        if (mappedStatus !== previousStatus) {
-          await logOrderEvent({
-            orderId,
-            action: "bosta_status_updated",
-            oldStatus: previousStatus,
-            newStatus: mappedStatus,
-            note: `Bosta reported "${payload.state.value}" (code ${payload.state.code})`,
-          });
-
-          if (mappedStatus === "delivered") {
-            await enqueueReviewCheckForOrder({
-              orderId,
-              customerEmail: existing[0]!.customerEmail,
-              customerName: existing[0]!.customerName,
-            });
-          }
-        }
-
         console.log(
-          `[Bosta Webhook] Order ${orderId} → status: ${mappedStatus} (Bosta: ${payload.state.value})`,
+          `[Bosta Webhook] ${orderId ?? trackingNumber} → ${result.changedTo ?? "status unchanged"} (Bosta: ${state.value})`,
         );
-
         return { success: true, skipped: false };
       }),
     );
