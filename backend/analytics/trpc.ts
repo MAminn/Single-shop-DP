@@ -12,7 +12,9 @@ import {
   getTopTrackedProducts,
   getReturningCustomers,
   archiveAnalytics,
+  getOrdersInRange,
 } from "./service";
+import { dateRangeSchema } from "./date-range";
 
 export const analyticsRouter = t.router({
   overview: adminProcedure.query(async ({ ctx }) => {
@@ -20,6 +22,15 @@ export const analyticsRouter = t.router({
       getOverviewMetrics().pipe(provideDatabase(ctx)),
     ).then(serializeBackendEffectResult);
   }),
+
+  /** Orders and revenue per day for a chosen range of dates. */
+  ordersInRange: adminProcedure
+    .input(dateRangeSchema)
+    .query(async ({ ctx, input }) => {
+      return await runBackendEffect(
+        getOrdersInRange(input).pipe(provideDatabase(ctx)),
+      ).then(serializeBackendEffectResult);
+    }),
 
   funnel: adminProcedure.query(async ({ ctx }) => {
     return await runBackendEffect(

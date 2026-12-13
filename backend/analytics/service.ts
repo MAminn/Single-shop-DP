@@ -23,6 +23,8 @@ import {
   min,
 } from "drizzle-orm";
 import { Effect } from "effect";
+import { STORE_TIME_ZONE } from "#root/shared/config/time";
+import { buildRangeReport, type DateRange } from "./date-range";
 
 /** Purchase sessions ÷ store sessions (page views), as a percentage. */
 export function computeConversionRate(
@@ -32,6 +34,50 @@ export function computeConversionRate(
   if (storeSessions <= 0 || purchaseSessions <= 0) return 0;
   return Math.round((purchaseSessions / storeSessions) * 1000) / 10;
 }
+
+// ─── Orders in a chosen date range ──────────────────────────────────────────
+
+/**
+ * Orders per day between two calendar dates (inclusive), with days counted in
+ * the store's timezone. Counts every order placed, including ones removed
+ * from the analytics totals by "Reset Analytics" — this is a look-up of what
+ * actually came in on those days.
+ */
+export const getOrdersInRange = (range: DateRange) =>
+  Effect.gen(function* () {
+    return yield* query(async (db) => {
+      const localDay = sql<string>`to_char((${order.createdAt} AT TIME ZONE ${STORE_TIME_ZONE})::date, 'YYYY-MM-DD')`;
+      const startsAt = sql`((${range.from}::date)::timestamp AT TIME ZONE ${STORE_TIME_ZONE})`;
+      const endsAt = sql`(((${range.to}::date + 1))::timestamp AT TIME ZONE ${STORE_TIME_ZONE})`;
+
+      const rows = await db
+        .select({
+          day: localDay,
+          orders: count(),
+          cancelled: sql<number>`count(*) filter (where ${order.status} = 'cancelled')`,
+          revenue: sql<string>`coalesce(sum(${order.total}) filter (where ${order.status} != 'cancelled'), 0)`,
+        })
+        .from(order)
+        .where(
+          and(
+            sql`${order.createdAt} >= ${startsAt}`,
+            sql`${order.createdAt} < ${endsAt}`,
+          ),
+        )
+        .groupBy(localDay)
+        .execute();
+
+      return buildRangeReport(
+        range,
+        rows.map((r) => ({
+          day: r.day,
+          orders: Number(r.orders),
+          cancelled: Number(r.cancelled),
+          revenue: Number(r.revenue),
+        })),
+      );
+    });
+  });
 
 // ─── Overview metrics ───────────────────────────────────────────────────────
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { OrdersByDate } from "#root/components/dashboard/OrdersByDate";
 import { TopSellingProductsCard } from "#root/components/dashboard/TopSellingProductsCard";
 import {
   Card,
@@ -273,6 +274,8 @@ export default function AnalyticsDashboardPage() {
           Reset Analytics
         </Button>
       </div>
+
+      <OrdersByDate />
 
       {isLoading && (
         <div className='flex items-center justify-center py-12'>
