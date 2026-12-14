@@ -2,6 +2,18 @@ import React from "react";
 import { Gift } from "lucide-react";
 import type { AppliedOfferSummary } from "./AppliedOffersSavings";
 
+/** "EGP 1,950" — thousands separators, no trailing .00 on whole amounts. */
+export function formatMoney(currency: string, amount: number): string {
+  const whole = Math.abs(amount - Math.round(amount)) < 0.005;
+  const text = whole
+    ? Math.round(amount).toLocaleString("en-US")
+    : amount.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+  return `${currency} ${text}`;
+}
+
 /** First applied offer that discounts money (not just free shipping). */
 export function freeItemOfferName(
   offers: AppliedOfferSummary[] | undefined,
@@ -14,7 +26,7 @@ export function freeItemOfferName(
 export function FreeItemTag({ offerName }: { offerName: string | null }) {
   if (!offerName) return null;
   return (
-    <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+    <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
       <Gift className="h-3 w-3" />
       Free with {offerName}
     </span>
@@ -24,7 +36,7 @@ export function FreeItemTag({ offerName }: { offerName: string | null }) {
 /** Pill next to the cart heading: how many bottles are in the cart. */
 export function BottleCountPill({ count }: { count: number }) {
   return (
-    <span className="ms-2 inline-block rounded-full border border-gray-200 bg-white px-2.5 py-0.5 align-middle text-[12px] font-normal text-gray-600">
+    <span className="ms-3 inline-block rounded-full border border-stone-200 bg-white px-3 py-0.5 align-middle text-[12px] font-medium normal-case tracking-normal text-stone-600">
       {count} {count === 1 ? "bottle" : "bottles"}
     </span>
   );
@@ -36,13 +48,12 @@ const METHODS = ["Cash on delivery", "Visa", "Mastercard", "Meeza", "Apple Pay"]
 export function PaymentBadges() {
   return (
     <div className="mt-4 text-center">
-      <p className="text-[12px] text-gray-500">Cash on delivery or pay online</p>
+      <p className="text-[13px] text-stone-600">Cash on delivery or pay online</p>
       <ul className="mt-2 flex flex-wrap justify-center gap-1.5">
         {METHODS.map((m) => (
           <li
             key={m}
-            className="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] text-gray-600"
-          >
+            className="rounded-md border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700">
             {m}
           </li>
         ))}
@@ -61,11 +72,50 @@ export function SavingBox({
 }) {
   if (amount <= 0.001) return null;
   return (
-    <div className="mt-3 flex items-center justify-between rounded-md bg-emerald-50 px-3 py-2 text-[13px]">
-      <span className="text-emerald-700">You are saving</span>
+    <div className="mt-3 flex items-center justify-between rounded-lg bg-emerald-50 px-4 py-2.5 text-[14px]">
+      <span className="font-medium text-emerald-700">You are saving</span>
       <span className="font-semibold text-emerald-700">
-        {amount.toFixed(2)} {currency}
+        {formatMoney(currency, amount)}
       </span>
     </div>
+  );
+}
+
+/** Dark pill checkout button: label left, total + teal arrow right. */
+export function CheckoutPill({
+  label,
+  total,
+  currency,
+  onClick,
+  disabled,
+  className = "",
+}: {
+  label: string;
+  total: number;
+  currency: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex w-full items-center justify-between rounded-2xl bg-[#1b1917] py-3 pl-6 pr-3 text-white transition-opacity disabled:opacity-50 ${className}`}>
+      <span className="text-[15px] font-extrabold uppercase tracking-wide">
+        {label}
+      </span>
+      <span className="flex items-center gap-4">
+        <span className="border-l border-white/20 pl-4 text-[14px] font-bold">
+          {formatMoney(currency, total)}
+        </span>
+        <span
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-[#0f1412]"
+          style={{ background: "#4fe3c1" }}>
+          →
+        </span>
+      </span>
+    </button>
   );
 }

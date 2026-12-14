@@ -61,7 +61,8 @@ export const translations: Record<Locale, Record<string, string>> = {
     "currency": "SAR",
 
     // Cart page
-    "cart.title": "Shopping Cart",
+    "cart.title": "Your cart",
+    "cart.checkout": "Checkout",
     "cart.empty": "Your cart is empty",
     "cart.empty_cta": "Add some items to get started!",
     "cart.continue_shopping": "Continue Shopping",
@@ -203,7 +204,8 @@ export const translations: Record<Locale, Record<string, string>> = {
     "currency": "ر.س",
 
     // Cart page
-    "cart.title": "سلة التسوق",
+    "cart.title": "سلتك",
+    "cart.checkout": "إتمام الطلب",
     "cart.empty": "سلة التسوق فارغة",
     "cart.empty_cta": "أضف بعض المنتجات للبدء!",
     "cart.continue_shopping": "متابعة التسوق",

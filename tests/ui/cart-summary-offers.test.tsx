@@ -16,9 +16,9 @@ describe("cart summary shows what each offer took off", () => {
       <AppliedOffersSavings appliedOffers={offers} currency="EGP" />,
     );
     expect(html).toContain("Buy 2 Get 1");
-    expect(html).toContain("650.00");
+    expect(html).toContain("EGP 650");
     expect(html).toContain("Buy 5 for 2,100");
-    expect(html).toContain("500.00");
+    expect(html).toContain("EGP 500");
   });
 
   it("leaves free shipping to the Shipping row", () => {

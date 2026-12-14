@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "#root/lib/utils";
+import { formatMoney } from "./CartExtras";
 
 export interface AppliedOfferSummary {
   name: string;
@@ -24,7 +25,7 @@ function formatOfferAmount(
   if (offer.freeShipping && offer.discountAmount === 0) {
     return "Free shipping";
   }
-  return `−${offer.discountAmount.toFixed(2)} ${currency}`;
+  return `−${formatMoney(currency, offer.discountAmount)}`;
 }
 
 export function AppliedOffersSavings({

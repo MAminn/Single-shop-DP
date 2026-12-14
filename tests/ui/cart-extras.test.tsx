@@ -43,7 +43,7 @@ describe("cart extras from the design", () => {
   it("hides the saving box when nothing was saved", () => {
     expect(renderToStaticMarkup(<SavingBox amount={0} currency="EGP" />)).toBe("");
     expect(renderToStaticMarkup(<SavingBox amount={1100} currency="EGP" />)).toContain(
-      "1100.00 EGP",
+      "EGP 1,100",
     );
   });
 });
@@ -75,7 +75,7 @@ describe("minimal cart uses the extras", () => {
     expect(html).toContain("3 bottles");
     expect(html).toContain("Free with Buy 2 Get 1");
     expect(html).toContain("You are saving");
-    expect(html).toContain("1100.00 EGP");
+    expect(html).toContain("EGP 1,100");
     expect(html).toContain("Meeza");
   });
 });
@@ -114,7 +114,7 @@ describe("modern cart (the one the live store uses) shows the design too", () =>
     expect(html).toContain("3 bottles");
     expect(html).toContain("Free with Buy 2 Get 1");
     expect(html).toContain("You are saving");
-    expect(html).toContain("2400.00");
+    expect(html).toContain("EGP 2,400");
     expect(html).toContain("Cash on delivery or pay online");
   });
 

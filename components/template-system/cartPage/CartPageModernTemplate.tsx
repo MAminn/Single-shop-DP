@@ -7,9 +7,11 @@ import {
 import { RewardLadder } from "./RewardLadder";
 import {
   BottleCountPill,
+  CheckoutPill,
   FreeItemTag,
   PaymentBadges,
   SavingBox,
+  formatMoney,
   freeItemOfferName,
 } from "./CartExtras";
 import { Button } from "#root/components/ui/button";
@@ -191,11 +193,11 @@ export function CartPageModernTemplate({
 
   return (
     <>
-    <div className='min-h-screen bg-background pb-24 sm:pb-0'>
+    <div className='min-h-screen bg-[#f5f3ef] pb-24 sm:pb-0'>
       <div className='max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12'>
 
         {/* ── Page heading ───────────────────────────────── */}
-        <h1 className='text-2xl sm:text-3xl font-extrabold uppercase tracking-tight mb-6'>
+        <h1 className='text-3xl sm:text-4xl font-extrabold uppercase tracking-tight mb-5'>
           {t("cart.title") || "Shopping Cart"}
           <BottleCountPill count={cartQuantity} />
         </h1>
@@ -204,29 +206,19 @@ export function CartPageModernTemplate({
         <RewardLadder
           items={items}
           appliedOffers={appliedOffers}
-          currency={currency}
-        />
-        {extraContent}
+          currency={currency}>
+          {extraContent}
+        </RewardLadder>
 
         <div className='lg:grid lg:grid-cols-[1fr_380px] lg:gap-12'>
           {/* ── Items list ─────────────────────────────────── */}
           <div>
-            {/* Column headers — desktop */}
-            <div className='hidden sm:grid grid-cols-[1fr_160px_110px_40px] gap-4 pb-4 border-b text-xs font-semibold uppercase tracking-widest text-muted-foreground'>
-              <span>{t("cart.product") || "Product"}</span>
-              <span className='text-center'>
-                {t("cart.quantity") || "Quantity"}
-              </span>
-              <span className='text-right'>{t("cart.total") || "Total"}</span>
-              <span />
-            </div>
-
             {/* Items */}
-            <div className='divide-y'>
+            <div className='space-y-3 pt-4'>
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className={`py-6 transition-opacity ${isUpdating ? "opacity-50 pointer-events-none" : ""}`}>
+                  className={`rounded-2xl border bg-white p-4 transition-opacity ${(item.freeQuantity ?? 0) > 0 ? "border-emerald-200 bg-emerald-50/40" : "border-stone-200"} ${isUpdating ? "opacity-50 pointer-events-none" : ""}`}>
                   {/* Mobile */}
                   <div className='flex gap-4 sm:hidden'>
                     <div className='w-20 h-20 shrink-0 bg-muted rounded-lg overflow-hidden border'>
@@ -259,7 +251,7 @@ export function CartPageModernTemplate({
                           <div className='flex items-center gap-1.5 mt-1 flex-wrap'>
                             {item.originalPrice != null && item.originalPrice > item.price && (
                               <span className='text-xs text-muted-foreground line-through'>
-                                {currency}{item.originalPrice.toFixed(2)}
+                                {formatMoney(currency, item.originalPrice)}
                               </span>
                             )}
                             {/* Per-unit price is only shown when it isn't already
@@ -267,7 +259,7 @@ export function CartPageModernTemplate({
                                 otherwise it just repeats the same number. */}
                             {item.quantity > 1 && (
                               <span className={`text-sm ${item.originalPrice != null && item.originalPrice > item.price ? "text-red-500 font-semibold" : "text-muted-foreground"}`}>
-                                {currency}{item.price.toFixed(2)}
+                                {formatMoney(currency, item.price)}
                               </span>
                             )}
                             {item.originalPrice != null && item.originalPrice > item.price && (
@@ -289,7 +281,7 @@ export function CartPageModernTemplate({
                       {/* Quantity and line total stack vertically on phone —
                           side by side overflowed the card at narrow widths. */}
                       <div className='flex flex-col gap-2 mt-3'>
-                        <div className='inline-flex items-center border rounded-lg self-start'>
+                        <div className='inline-flex items-center rounded-full bg-stone-100 self-start'>
                           <button
                             type='button'
                             onClick={() =>
@@ -300,7 +292,7 @@ export function CartPageModernTemplate({
                             }
                             disabled={isUpdating || item.quantity <= 1}
                             aria-label='Decrease quantity'
-                            className='w-9 h-9 flex items-center justify-center hover:bg-muted transition-colors rounded-l-lg disabled:opacity-40'>
+                            className='w-9 h-9 flex items-center justify-center hover:bg-stone-200 transition-colors rounded-full disabled:opacity-40'>
                             <Minus className='w-3.5 h-3.5' />
                           </button>
                           <span className='w-10 text-center text-sm font-semibold'>
@@ -317,7 +309,7 @@ export function CartPageModernTemplate({
                                 item.quantity >= item.stock)
                             }
                             aria-label='Increase quantity'
-                            className='w-9 h-9 flex items-center justify-center hover:bg-muted transition-colors rounded-r-lg disabled:opacity-40'>
+                            className='w-9 h-9 flex items-center justify-center hover:bg-stone-200 transition-colors rounded-full disabled:opacity-40'>
                             <Plus className='w-3.5 h-3.5' />
                           </button>
                         </div>
@@ -331,14 +323,14 @@ export function CartPageModernTemplate({
                             </p>
                           ) : item.freeQuantity && item.freeQuantity > 0 ? (
                             <p className='font-bold'>
-                              {currency}{(item.price * (item.quantity - item.freeQuantity)).toFixed(2)}
+                              {formatMoney(currency, (item.price * (item.quantity - item.freeQuantity)))}
                               <span className='ms-1 text-[10px] text-emerald-600 font-semibold'>
                                 ({item.freeQuantity} {t("cart.free") || "free"})
                               </span>
                             </p>
                           ) : (
                             <p className='font-bold'>
-                              {currency}{(item.price * item.quantity).toFixed(2)}
+                              {formatMoney(currency, (item.price * item.quantity))}
                             </p>
                           )}
                         </div>
@@ -376,11 +368,11 @@ export function CartPageModernTemplate({
                         <div className='flex items-center gap-1.5 mt-1 flex-wrap'>
                           {item.originalPrice != null && item.originalPrice > item.price && (
                             <span className='text-xs text-muted-foreground line-through'>
-                              {currency}{item.originalPrice.toFixed(2)}
+                              {formatMoney(currency, item.originalPrice)}
                             </span>
                           )}
                           <span className={`text-sm ${item.originalPrice != null && item.originalPrice > item.price ? "text-red-500 font-semibold" : "text-muted-foreground"}`}>
-                            {currency}{item.price.toFixed(2)} {t("checkout.each") || "each"}
+                            {formatMoney(currency, item.price)} {t("checkout.each") || "each"}
                           </span>
                           {item.originalPrice != null && item.originalPrice > item.price && (
                             <span className='text-[10px] bg-red-100 text-red-600 font-semibold px-1.5 py-0.5 rounded'>
@@ -393,7 +385,7 @@ export function CartPageModernTemplate({
 
                     {/* Quantity stepper */}
                     <div className='flex justify-center'>
-                      <div className='inline-flex items-center border rounded-lg'>
+                      <div className='inline-flex items-center rounded-full bg-stone-100'>
                         <button
                           type='button'
                           onClick={() =>
@@ -404,7 +396,7 @@ export function CartPageModernTemplate({
                           }
                           disabled={isUpdating || item.quantity <= 1}
                           aria-label='Decrease quantity'
-                          className='w-9 h-9 flex items-center justify-center hover:bg-muted transition-colors rounded-l-lg disabled:opacity-40'>
+                          className='w-9 h-9 flex items-center justify-center hover:bg-stone-200 transition-colors rounded-full disabled:opacity-40'>
                           <Minus className='w-3.5 h-3.5' />
                         </button>
                         <span className='w-10 text-center text-sm font-semibold'>
@@ -420,7 +412,7 @@ export function CartPageModernTemplate({
                             (item.stock != null && item.quantity >= item.stock)
                           }
                           aria-label='Increase quantity'
-                          className='w-9 h-9 flex items-center justify-center hover:bg-muted transition-colors rounded-r-lg disabled:opacity-40'>
+                          className='w-9 h-9 flex items-center justify-center hover:bg-stone-200 transition-colors rounded-full disabled:opacity-40'>
                           <Plus className='w-3.5 h-3.5' />
                         </button>
                       </div>
@@ -431,7 +423,7 @@ export function CartPageModernTemplate({
                       {item.freeQuantity && item.freeQuantity > 0 ? (
                         <>
                           <p className='text-xs text-muted-foreground line-through'>
-                            {currency}{(item.price * item.quantity).toFixed(2)}
+                            {formatMoney(currency, (item.price * item.quantity))}
                           </p>
                           {item.freeQuantity >= item.quantity ? (
                             <p className='font-bold text-emerald-600 uppercase tracking-wide'>
@@ -440,7 +432,7 @@ export function CartPageModernTemplate({
                           ) : (
                             <>
                               <p className='font-bold'>
-                                {currency}{(item.price * (item.quantity - item.freeQuantity)).toFixed(2)}
+                                {formatMoney(currency, (item.price * (item.quantity - item.freeQuantity)))}
                               </p>
                               <p className='text-[10px] text-emerald-600 font-semibold'>
                                 {item.freeQuantity} {t("cart.free") || "free"}
@@ -452,11 +444,11 @@ export function CartPageModernTemplate({
                         <>
                           {item.originalPrice != null && item.originalPrice > item.price && (
                             <p className='text-xs text-muted-foreground line-through'>
-                              {currency}{(item.originalPrice * item.quantity).toFixed(2)}
+                              {formatMoney(currency, (item.originalPrice * item.quantity))}
                             </p>
                           )}
                           <p className={`font-bold ${item.originalPrice != null && item.originalPrice > item.price ? "text-red-500" : ""}`}>
-                            {currency}{(item.price * item.quantity).toFixed(2)}
+                            {formatMoney(currency, (item.price * item.quantity))}
                           </p>
                         </>
                       )}
@@ -581,20 +573,22 @@ export function CartPageModernTemplate({
 
           {/* ── Order Summary ──────────────────────────────── */}
           <div className='mt-8 lg:mt-0 lg:sticky lg:top-6 lg:self-start'>
-            <div className='border rounded-2xl bg-card p-6 space-y-5'>
+            <div className='rounded-2xl border border-stone-200 bg-white p-6 space-y-4 shadow-sm'>
               <h2 className='font-extrabold text-base uppercase tracking-widest'>
                 {t("cart.order_summary") || "Order Summary"}
               </h2>
 
               <div className='space-y-3 text-sm'>
                 {/* Subtotal */}
-                <div className='flex justify-between'>
-                  <span className='text-muted-foreground'>
-                    {t("cart.subtotal") || "Subtotal"}
+                <div className='flex justify-between items-baseline'>
+                  <span>
+                    {t("cart.subtotal") || "Subtotal"}{" "}
+                    <span className='text-sm text-muted-foreground'>
+                      ({cartQuantity} {cartQuantity === 1 ? "bottle" : "bottles"})
+                    </span>
                   </span>
                   <span className='font-semibold'>
-                    {currency}
-                    {totals.subtotal.toFixed(2)}
+                    {formatMoney(currency, totals.subtotal)}
                   </span>
                 </div>
 
@@ -640,77 +634,40 @@ export function CartPageModernTemplate({
               </div>
 
               {/* Total */}
-              <div className='border-t pt-4 flex justify-between items-center font-extrabold text-lg'>
+              <div className='border-t pt-4 flex justify-between items-baseline gap-3 font-extrabold text-lg'>
                 <span className='uppercase tracking-wide'>
                   {t("cart.total") || "Total"}
                 </span>
-                <span>
+                <span className='flex flex-wrap items-baseline justify-end gap-x-2'>
                   {showOriginalTotal && (
-                    <span className='me-2 text-base font-semibold text-red-600 line-through'>
-                      {currency}
-                      {originalTotal.toFixed(2)}
+                    <span className='text-base font-bold text-red-600 line-through'>
+                      {formatMoney(currency, originalTotal)}
                     </span>
                   )}
-                  {currency}
-                  {totals.grandTotal.toFixed(2)}
+                  <span>{formatMoney(currency, totals.grandTotal)}</span>
                 </span>
               </div>
 
               <SavingBox amount={savedAmount} currency={currency} />
 
-              {/* Trust signals — directly above Proceed to Checkout */}
-              <div className='flex flex-wrap items-center justify-center gap-4 sm:gap-6 border-t border-stone-100 pt-4'>
-                <div className='flex items-center gap-1.5'>
-                  <Lock className='h-3.5 w-3.5 text-stone-400' />
-                  <span className='text-[11px] tracking-wide text-stone-500'>
-                    Secure Checkout
-                  </span>
-                </div>
-                <div className='flex items-center gap-1.5'>
-                  <Truck className='h-3.5 w-3.5 text-stone-400' />
-                  <span className='text-[11px] tracking-wide text-stone-500'>
-                    Fast Delivery
-                  </span>
-                </div>
-                <div className='flex items-center gap-1.5'>
-                  <RotateCcw className='h-3.5 w-3.5 text-stone-400' />
-                  <span className='text-[11px] tracking-wide text-stone-500'>
-                    Easy Returns
-                  </span>
-                </div>
-              </div>
-
-              {/* Proceed button — hidden on mobile (sticky bar handles it) */}
-              <Button
-                className='w-full rounded-full font-bold tracking-wide uppercase hidden sm:flex justify-between px-6'
-                size='lg'
+              {/* Checkout — hidden on mobile (sticky bar handles it) */}
+              <CheckoutPill
+                className='hidden sm:flex'
+                label={t("cart.checkout") || "Checkout"}
+                total={totals.grandTotal}
+                currency={currency}
                 onClick={onProceedToCheckout}
-                disabled={isUpdating || items.length === 0}>
-                <span>{t("cart.checkout") || "Checkout"}</span>
-                <span className='flex items-center gap-3 normal-case'>
-                  {currency}
-                  {totals.grandTotal.toFixed(2)}
-                  <ArrowRight className='w-4 h-4' />
-                </span>
-              </Button>
-
-              {/* Divider */}
-              <div className='hidden sm:flex items-center gap-3 text-xs text-muted-foreground'>
-                <div className='flex-1 border-t' />
-                <span>or</span>
-                <div className='flex-1 border-t' />
-              </div>
-
-              {/* Continue shopping */}
-              <Button
-                variant='outline'
-                className='w-full font-semibold'
-                onClick={() => (window.location.href = "/shop")}>
-                <ArrowLeft className='w-4 h-4 me-2' />
-                {t("cart.continue_shopping") || "Continue Shopping"}
-              </Button>
+                disabled={isUpdating || items.length === 0}
+              />
 
               <PaymentBadges />
+
+              <a
+                href='/shop'
+                className='flex items-center justify-center gap-2 pt-1 text-xs text-muted-foreground hover:text-foreground'>
+                <ArrowLeft className='w-3.5 h-3.5' />
+                {t("cart.continue_shopping") || "Continue Shopping"}
+              </a>
             </div>
           </div>
         </div>
@@ -751,9 +708,9 @@ export function CartPageModernTemplate({
           <span className='text-xs text-muted-foreground uppercase tracking-widest font-semibold'>Total</span>
           <div className='text-right'>
             {totalSavings > 0 && (
-              <p className='text-[10px] text-emerald-600 font-medium'>Saving {currency}{totalSavings.toFixed(2)}</p>
+              <p className='text-[10px] text-emerald-600 font-medium'>Saving {formatMoney(currency, totalSavings)}</p>
             )}
-            <p className='text-base font-extrabold'>{currency}{totals.grandTotal.toFixed(2)}</p>
+            <p className='text-base font-extrabold'>{formatMoney(currency, totals.grandTotal)}</p>
           </div>
         </div>
         <Button
