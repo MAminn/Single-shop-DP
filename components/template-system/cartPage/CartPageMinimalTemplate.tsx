@@ -3,6 +3,13 @@ import { Trash2, Plus, Minus, ShoppingCart, ArrowRight } from "lucide-react";
 import type { CartPageModernTemplateProps } from "./CartPageModernTemplate";
 import { RewardLadder } from "./RewardLadder";
 import {
+  BottleCountPill,
+  FreeItemTag,
+  PaymentBadges,
+  SavingBox,
+  freeItemOfferName,
+} from "./CartExtras";
+import {
   AppliedOffersSavings,
   computeOfferSavingsTotal,
 } from "./AppliedOffersSavings";
@@ -97,6 +104,11 @@ export function CartPageMinimalTemplate({
     0,
   );
   const showOriginalTotal = originalTotal > totals.grandTotal + 0.001;
+  const bottleCount = items.reduce((s, i) => s + i.quantity, 0);
+  const freeOfferName = freeItemOfferName(appliedOffers);
+  const savedAmount = showOriginalTotal
+    ? originalTotal - totals.grandTotal
+    : totalSavings;
 
   return (
     <>
@@ -105,7 +117,7 @@ export function CartPageMinimalTemplate({
 
           {/* Page title */}
           <h1 className="text-[22px] sm:text-[28px] font-medium text-gray-900 mb-4 sm:mb-6">
-            Cart <span className="text-gray-400 font-normal text-[16px] sm:text-[18px]">({items.length} {items.length === 1 ? "item" : "items"})</span>
+            Your cart <BottleCountPill count={bottleCount} />
           </h1>
 
           {/* Offer progress banner */}
@@ -176,6 +188,7 @@ export function CartPageMinimalTemplate({
                           {item.variant && (
                             <p className="text-[11px] text-gray-400 leading-none">{item.variant}</p>
                           )}
+                          {freeQty > 0 && <FreeItemTag offerName={freeOfferName} />}
 
                           {/* Unit price */}
                           <div className="flex items-center gap-1.5">
@@ -272,6 +285,7 @@ export function CartPageMinimalTemplate({
                               {item.name}
                             </p>
                             {item.variant && <p className="text-[12px] text-gray-400 mt-0.5">{item.variant}</p>}
+                            {freeQty > 0 && <FreeItemTag offerName={freeOfferName} />}
                             <div className="flex items-center gap-1.5 mt-0.5">
                               {hasDiscount && (
                                 <span className="text-[11px] text-gray-400 line-through">
@@ -486,14 +500,22 @@ export function CartPageMinimalTemplate({
                   </div>
                 </div>
 
+                <SavingBox amount={savedAmount} currency={currency} />
+
                 {/* Checkout button — visible on desktop always, hidden on mobile (mobile uses sticky bar) */}
                 <button
                   type="button"
                   onClick={onProceedToCheckout}
                   disabled={isUpdating || items.length === 0}
-                  className="mt-6 w-full py-4 rounded-md bg-gray-900 text-white text-[13px] font-medium uppercase tracking-wider hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed hidden sm:block">
-                  {isUpdating ? "Updating…" : "Proceed to Checkout"}
+                  className="mt-6 w-full px-5 py-4 rounded-full bg-gray-900 text-white text-[13px] font-medium uppercase tracking-wider hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed hidden sm:flex items-center justify-between">
+                  <span>{isUpdating ? "Updating…" : "Checkout"}</span>
+                  <span className="flex items-center gap-3 normal-case">
+                    {totals.grandTotal.toFixed(2)} {currency}
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
                 </button>
+
+                <PaymentBadges />
 
                 <a
                   href="/shop"
