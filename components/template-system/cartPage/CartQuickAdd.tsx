@@ -16,7 +16,7 @@ interface QuickProduct {
  * "Add another" chips under the reward ladder: a few in-stock products that
  * are not in the cart yet, one tap to add.
  */
-export function CartQuickAdd({ limit = 4 }: { limit?: number }) {
+export function CartQuickAdd({ limit = 5 }: { limit?: number }) {
   const { addItem, items } = useCart();
   const [products, setProducts] = useState<QuickProduct[]>([]);
 
@@ -71,21 +71,21 @@ export function CartQuickAdd({ limit = 4 }: { limit?: number }) {
             )
           }
           aria-label={`Add ${p.name}`}
-          className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/10 py-1 pl-1 pr-1.5 text-left transition-colors hover:bg-white/20">
+          className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/10 py-1 pl-1 pr-1.5 pe-1.5 text-left transition-colors hover:bg-white/20">
           {p.imageUrl ? (
             <img
               src={p.imageUrl}
               alt=""
-              className="h-7 w-7 rounded-full bg-white object-cover"
+              className="h-8 w-8 rounded-full bg-white object-cover"
             />
           ) : (
-            <span className="h-7 w-7 rounded-full bg-white/20" />
+            <span className="h-8 w-8 rounded-full bg-white/20" />
           )}
-          <span className="max-w-[130px] truncate text-xs font-semibold text-white">
+          <span className="max-w-[140px] truncate text-[13px] font-semibold text-white">
             {p.name}
           </span>
           <span
-            className="flex h-6 w-6 items-center justify-center rounded-full text-[#0f1412]"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-[#0f1412]"
             style={{ background: "#4fe3c1" }}>
             <Plus className="h-3.5 w-3.5" strokeWidth={3} />
           </span>

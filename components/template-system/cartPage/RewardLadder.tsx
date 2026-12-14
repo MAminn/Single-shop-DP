@@ -39,9 +39,12 @@ function remainingText(step: LadderStep, remaining: number, currency: string): s
 
 function Track({ ladder }: { ladder: Ladder }) {
   const n = ladder.steps.length;
+  const nextIdx = ladder.steps.findIndex((st) => !st.unlocked);
   return (
-    <div className="relative mx-3 mb-6 mt-2">
-      <div className="h-[3px] w-full rounded-full bg-white/15">
+    // Line sits 15px down so it lines up with the headline's first row; the
+    // right margin leaves room for the last label to stay inside the card.
+    <div className="relative mb-8 me-9 ms-2 mt-[15px]">
+      <div className="h-[3px] w-full -translate-y-[1.5px] rounded-full bg-white/15">
         <div
           className="h-full rounded-full"
           style={{
@@ -52,32 +55,37 @@ function Track({ ladder }: { ladder: Ladder }) {
       </div>
       {ladder.steps.map((step: LadderStep, i) => {
         const Icon = stepIcon(step.rewardLabel);
+        const isNext = i === nextIdx;
         return (
           <div
             key={step.offerId}
-            className="absolute top-[1.5px] flex w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center"
+            className="absolute top-0 flex w-28 -translate-x-1/2 flex-col items-center"
             style={{ left: `${((i + 1) / n) * 100}%` }}>
             <span
               className={cn(
-                "flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 text-[9px] font-bold",
+                "flex h-[22px] w-[22px] -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-bold",
                 step.unlocked
                   ? "text-[#0f1412]"
-                  : "border-white/40 bg-[#1c1917] text-white",
+                  : isNext
+                    ? "bg-[#1c1a18] text-white"
+                    : "border-white/30 bg-[#1c1a18] text-white/80",
               )}
               style={
                 step.unlocked
                   ? { background: TEAL, borderColor: TEAL }
-                  : undefined
+                  : isNext
+                    ? { borderColor: TEAL }
+                    : undefined
               }>
               {step.unlocked ? (
-                <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+                <Check className="h-3 w-3" strokeWidth={3.5} />
               ) : step.unit === "quantity" ? (
                 step.threshold
               ) : (
-                <Icon className="h-2.5 w-2.5" />
+                <Icon className="h-3 w-3" />
               )}
             </span>
-            <span className="mt-2 whitespace-nowrap text-[10px] font-medium text-white/80">
+            <span className="-mt-0.5 whitespace-nowrap text-[12px] font-semibold text-white">
               {step.rewardLabel}
             </span>
           </div>
@@ -135,18 +143,18 @@ export function RewardLadder({
       className="mb-6 overflow-hidden rounded-2xl px-5 py-4 text-white sm:px-6"
       style={{
         background:
-          "radial-gradient(120% 140% at 100% 0%, rgba(79,227,193,0.14) 0%, rgba(79,227,193,0) 55%), linear-gradient(135deg,#1b1917 0%,#12100f 100%)",
+          "radial-gradient(90% 160% at 100% 0%, rgba(79,227,193,0.12) 0%, rgba(79,227,193,0) 60%), linear-gradient(120deg,#1c1a18 0%,#201f1d 55%,#2a2d2a 100%)",
       }}>
-      <div className="grid items-center gap-x-8 gap-y-3 md:grid-cols-[minmax(170px,auto)_1fr]">
+      <div className="grid items-start gap-x-8 gap-y-3 md:grid-cols-[minmax(170px,auto)_1fr]">
         <div>
           {next ? (
             <>
               <p className="text-xl font-extrabold leading-tight sm:text-2xl">
                 {remainingText(next.step, next.remaining, currency)}{" "}
-                <span className="font-normal">→</span>{" "}
+                <span className="me-1.5 ms-0.5 font-normal">→</span>
                 <span style={{ color: TEAL }}>{next.step.rewardLabel}</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-white/60">{next.step.name}</p>
+              <p className="mt-0.5 text-[12px] text-white/55">{next.step.name}</p>
             </>
           ) : (
             <p className="text-lg font-extrabold leading-tight" style={{ color: TEAL }}>
