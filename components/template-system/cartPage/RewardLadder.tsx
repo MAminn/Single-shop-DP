@@ -4,6 +4,7 @@ import { trpc } from "#root/shared/trpc/client";
 import { cn } from "#root/lib/utils";
 import {
   buildRewardLadders,
+  mergeRewardLadders,
   type LadderCartItem,
   type LadderOffer,
   type LadderStep,
@@ -30,11 +31,10 @@ function stepIcon(label: string) {
   return Percent;
 }
 
-function remainingText(ladder: Ladder, currency: string): string {
-  const r = ladder.next!.remaining;
-  return ladder.kind === "quantity"
-    ? `${r} more`
-    : `${formatMoney(currency, Math.ceil(r))} more`;
+function remainingText(step: LadderStep, remaining: number, currency: string): string {
+  return step.unit === "quantity"
+    ? `${remaining} more`
+    : `${formatMoney(currency, Math.ceil(remaining))} more`;
 }
 
 function Track({ ladder }: { ladder: Ladder }) {
@@ -71,7 +71,7 @@ function Track({ ladder }: { ladder: Ladder }) {
               }>
               {step.unlocked ? (
                 <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
-              ) : ladder.kind === "quantity" ? (
+              ) : step.unit === "quantity" ? (
                 step.threshold
               ) : (
                 <Icon className="h-2.5 w-2.5" />
@@ -127,8 +127,8 @@ export function RewardLadder({
     );
   }
 
-  const primary = ladders.find((l) => l.next) ?? ladders[0]!;
-  const allDone = ladders.every((l) => !l.next);
+  const ladder = mergeRewardLadders(ladders, items)!;
+  const next = ladder.next;
 
   return (
     <div
@@ -139,36 +139,22 @@ export function RewardLadder({
       }}>
       <div className="grid items-center gap-x-8 gap-y-3 md:grid-cols-[minmax(170px,auto)_1fr]">
         <div>
-          {allDone ? (
+          {next ? (
+            <>
+              <p className="text-xl font-extrabold leading-tight sm:text-2xl">
+                {remainingText(next.step, next.remaining, currency)}{" "}
+                <span className="font-normal">→</span>{" "}
+                <span style={{ color: TEAL }}>{next.step.rewardLabel}</span>
+              </p>
+              <p className="mt-0.5 text-[11px] text-white/60">{next.step.name}</p>
+            </>
+          ) : (
             <p className="text-lg font-extrabold leading-tight" style={{ color: TEAL }}>
               Every reward unlocked
             </p>
-          ) : (
-            <p className="text-xl font-extrabold leading-tight sm:text-2xl">
-              {remainingText(primary, currency)} <span className="font-normal">→</span>{" "}
-              <span style={{ color: TEAL }}>{primary.next!.step.rewardLabel}</span>
-            </p>
-          )}
-          {!allDone && (
-            <p className="mt-0.5 text-[11px] text-white/60">
-              {primary.next!.step.name}
-            </p>
           )}
         </div>
-
-        <div>
-          {ladders.map((ladder) => (
-            <div key={ladder.kind}>
-              {ladders.length > 1 && ladder.next && ladder !== primary && (
-                <p className="mb-1 text-[11px] text-white/60">
-                  {remainingText(ladder, currency)} →{" "}
-                  {ladder.next.step.rewardLabel.toLowerCase()}
-                </p>
-              )}
-              <Track ladder={ladder} />
-            </div>
-          ))}
-        </div>
+        <Track ladder={ladder} />
       </div>
 
       {children && <div className="mt-1">{children}</div>}

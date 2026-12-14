@@ -25,6 +25,10 @@ export interface LadderStep {
   /** Quantity or amount needed, depending on the ladder kind. */
   threshold: number;
   unlocked: boolean;
+  /** What `threshold` and `remaining` are measured in. */
+  unit: "quantity" | "total";
+  /** How much more the cart needs to unlock this step (0 when unlocked). */
+  remaining: number;
 }
 
 export interface RewardLadder {
@@ -98,6 +102,8 @@ export function buildRewardLadders(
       rewardLabel: rewardLabel(r.offer.reward, currency),
       threshold: r.threshold,
       unlocked: r.have >= r.threshold,
+      unit: kind,
+      remaining: Math.max(0, r.threshold - r.have),
     }));
 
     // Evenly spaced milestones. Every unlocked step fills its segment; the
@@ -129,4 +135,45 @@ export function buildRewardLadders(
   }
 
   return ladders;
+}
+
+/**
+ * One track for the whole cart. Offers measured in bottles and offers measured
+ * in money can't share a number line, so spend milestones are converted to
+ * "about this many bottles" using the cart's average price. Steps keep their
+ * own unit for the "how much more" message; only their position on the track
+ * uses the estimate. With a single ladder this just returns it.
+ */
+export function mergeRewardLadders(
+  ladders: RewardLadder[],
+  items: LadderCartItem[],
+): RewardLadder | null {
+  if (ladders.length === 0) return null;
+  if (ladders.length === 1) return ladders[0]!;
+
+  const qty = items.reduce((s, i) => s + i.quantity, 0);
+  const value = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const avgPrice = qty > 0 && value > 0 ? value / qty : 1;
+  const eq = (st: LadderStep) =>
+    st.unit === "quantity" ? st.threshold : st.threshold / avgPrice;
+
+  const steps = ladders.flatMap((l) => l.steps).sort((a, b) => eq(a) - eq(b));
+  const n = steps.length;
+  const nextIdx = steps.findIndex((st) => !st.unlocked);
+
+  let progress = 1;
+  if (nextIdx >= 0) {
+    const from = nextIdx === 0 ? 0 : eq(steps[nextIdx - 1]!);
+    const to = eq(steps[nextIdx]!);
+    const fraction = to > from ? (qty - from) / (to - from) : 0;
+    progress = (nextIdx + Math.min(1, Math.max(0, fraction))) / n;
+  }
+
+  const next = nextIdx >= 0 ? steps[nextIdx]! : null;
+  return {
+    kind: "quantity",
+    steps,
+    progress: Math.min(1, Math.max(0, progress)),
+    next: next ? { step: next, remaining: next.remaining } : null,
+  };
 }

@@ -76,3 +76,38 @@ describe("buildRewardLadders", () => {
     expect(total.steps[0]!.rewardLabel).toBe("EGP 500 off");
   });
 });
+
+import { mergeRewardLadders } from "../reward-ladder";
+
+describe("mergeRewardLadders", () => {
+  it("puts bottle and spend milestones on ONE track, lowest first", () => {
+    const cart = [item("a", 1000, 1)];
+    const merged = mergeRewardLadders(buildRewardLadders(offers, cart), cart)!;
+    // 2 bottles, 3 bottles, then 3000 EGP ≈ 3 bottles at EGP 1000 each
+    expect(merged.steps.map((s) => s.rewardLabel)).toEqual([
+      "Free shipping",
+      "A free item",
+      "EGP 500 off",
+    ]);
+  });
+
+  it("reports the next step in its own unit", () => {
+    const cart = [item("a", 1000, 1)];
+    const merged = mergeRewardLadders(buildRewardLadders(offers, cart), cart)!;
+    expect(merged.next!.step.name).toBe("Free shipping");
+    expect(merged.next!.remaining).toBe(1);
+  });
+
+  it("is full once everything is unlocked", () => {
+    const cart = [item("a", 1000, 8)];
+    const merged = mergeRewardLadders(buildRewardLadders(offers, cart), cart)!;
+    expect(merged.progress).toBe(1);
+    expect(merged.next).toBeNull();
+  });
+
+  it("returns a lone ladder unchanged and nothing for none", () => {
+    const only = buildRewardLadders([offers[0]!], [item("a")]);
+    expect(mergeRewardLadders(only, [item("a")])).toBe(only[0]);
+    expect(mergeRewardLadders([], [])).toBeNull();
+  });
+});
