@@ -2,6 +2,7 @@ import type React from "react";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { VariantSelector } from "#root/components/shop/VariantSelector";
 import { Button } from "#root/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "#root/components/ui/tabs";
 import {
   Accordion,
   AccordionItem,
@@ -881,72 +882,6 @@ export function ProductPageMinimal({
                       </AccordionItem>
                     )}
 
-                    {ingredients && (
-                      <AccordionItem value='ingredients'>
-                        <AccordionTrigger className='text-base font-bold'>{isAr ? "المكونات" : "Ingredients"}</AccordionTrigger>
-                        <AccordionContent>
-                          <p className='text-sm text-gray-700 font-medium leading-relaxed whitespace-pre-line'>
-                            {ingredients}
-                          </p>
-                        </AccordionContent>
-                      </AccordionItem>
-                    )}
-
-                    <AccordionItem value='shipping'>
-                      <AccordionTrigger className='text-base font-bold'>{isAr ? "الشحن" : "Shipping"}</AccordionTrigger>
-                      <AccordionContent>
-                        <p className='text-sm text-gray-700 font-medium whitespace-pre-line'>
-                          {isAr
-                            ? pageContent?.shippingTextAr || pageContent?.shippingText || "شحن مجاني عند طلب قطعتين أو أكثر."
-                            : pageContent?.shippingText || "Free shipping with 2+ items."}
-                        </p>
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value='returns'>
-                      <AccordionTrigger className='text-base font-bold'>{isAr ? "الإرجاع" : "Returns"}</AccordionTrigger>
-                      <AccordionContent>
-                        <p className='text-sm text-gray-700 font-medium whitespace-pre-line'>
-                          {isAr
-                            ? pageContent?.returnsTextAr || pageContent?.returnsText || "استبدال مجاني لجميع الطلبات."
-                            : pageContent?.returnsText || "Free exchanges for all orders."}
-                        </p>
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value='faqs'>
-                      <AccordionTrigger className='text-base font-bold'>{isAr ? "الأسئلة الشائعة" : "FAQs"}</AccordionTrigger>
-                      <AccordionContent>
-                        <div className='space-y-3'>
-                          {(pageContent?.faqs && pageContent.faqs.length > 0
-                            ? pageContent.faqs
-                            : [
-                                {
-                                  question: "How long does it last?",
-                                  questionAr: "كم يدوم العطر؟",
-                                  answer: info?.longevity || "Varies by skin type.",
-                                  answerAr: (info?.longevityAr || info?.longevity) || "يختلف حسب نوع البشرة.",
-                                },
-                                {
-                                  question: "Can I return this?",
-                                  questionAr: "هل يمكنني الإرجاع؟",
-                                  answer: "Yes, free exchanges for all orders.",
-                                  answerAr: "نعم، استبدال مجاني لجميع الطلبات.",
-                                },
-                              ]
-                          ).map((faq, idx) => (
-                            <div key={idx}>
-                              <p className='text-sm font-bold text-gray-900'>
-                                {isAr ? faq.questionAr || faq.question : faq.question}
-                              </p>
-                              <p className='text-sm text-gray-700 font-medium mt-0.5 whitespace-pre-line'>
-                                {isAr ? faq.answerAr || faq.answer : faq.answer}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </AccordionContent>
-                    </AccordionItem>
 
                     {product.specifications && product.specifications.length > 0 && (
                       <AccordionItem value='details'>
@@ -966,32 +901,107 @@ export function ProductPageMinimal({
                       </AccordionItem>
                     )}
 
-                    <AccordionItem value='best-layered-with'>
-                      <AccordionTrigger className='text-base font-bold'>
-                        {isAr ? "أفضل تنسيق مع" : "Best Layered With"}
-                      </AccordionTrigger>
-                      <AccordionContent>
-                        {mergedCategoryProducts.length > 0 ? (
-                          <InlineCategoryCarousel
-                            title={carouselTitle || (isAr ? "منتجات أخرى" : "More Products")}
-                            products={mergedCategoryProducts}
-                            currentProductId={product.id}
-                            selectedIds={selectedAddOns}
-                            onToggle={toggleAddOn}
-                          />
-                        ) : (
-                          <p className='text-sm font-light text-gray-600'>
-                            {isAr
-                              ? "ابقوا معنا لمعرفة تركيبات التنسيق التي نوصي بها.."
-                              : "Stay tuned for our recommended layering combination.."}
-                          </p>
-                        )}
-                      </AccordionContent>
-                    </AccordionItem>
                   </>
                 );
               })()}
             </Accordion>
+
+            {/* ── Details tabs: Shipping / Returns / Ingredients / Layering ── */}
+            {(() => {
+              const info = product.fragranceInfo;
+              const ingredients = isAr && info?.ingredientsAr ? info.ingredientsAr : info?.ingredients;
+              return (
+                <Tabs defaultValue='shipping' className='pt-4'>
+                  <TabsList className='w-full justify-start overflow-x-auto'>
+                    <TabsTrigger value='shipping'>{isAr ? "الشحن" : "Shipping"}</TabsTrigger>
+                    <TabsTrigger value='returns'>{isAr ? "الإرجاع" : "Returns"}</TabsTrigger>
+                    {ingredients && (
+                      <TabsTrigger value='ingredients'>{isAr ? "المكونات" : "Ingredients"}</TabsTrigger>
+                    )}
+                    <TabsTrigger value='layering'>{isAr ? "التنسيق" : "Layering"}</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value='shipping' className='pt-3'>
+                    <p className='text-sm text-gray-700 font-medium whitespace-pre-line'>
+                      {isAr
+                        ? pageContent?.shippingTextAr || pageContent?.shippingText || "شحن مجاني عند طلب قطعتين أو أكثر."
+                        : pageContent?.shippingText || "Free shipping with 2+ items."}
+                    </p>
+                  </TabsContent>
+                  <TabsContent value='returns' className='pt-3'>
+                    <p className='text-sm text-gray-700 font-medium whitespace-pre-line'>
+                      {isAr
+                        ? pageContent?.returnsTextAr || pageContent?.returnsText || "استبدال مجاني لجميع الطلبات."
+                        : pageContent?.returnsText || "Free exchanges for all orders."}
+                    </p>
+                  </TabsContent>
+                  {ingredients && (
+                    <TabsContent value='ingredients' className='pt-3'>
+                      <p className='text-sm text-gray-700 font-medium leading-relaxed whitespace-pre-line'>
+                        {ingredients}
+                      </p>
+                    </TabsContent>
+                  )}
+                  <TabsContent value='layering' className='pt-3'>
+                    {mergedCategoryProducts.length > 0 ? (
+                      <InlineCategoryCarousel
+                        title={carouselTitle || (isAr ? "منتجات أخرى" : "More Products")}
+                        products={mergedCategoryProducts}
+                        currentProductId={product.id}
+                        selectedIds={selectedAddOns}
+                        onToggle={toggleAddOn}
+                      />
+                    ) : (
+                      <p className='text-sm font-light text-gray-600'>
+                        {isAr
+                          ? "ابقوا معنا لمعرفة تركيبات التنسيق التي نوصي بها.."
+                          : "Stay tuned for our recommended layering combination.."}
+                      </p>
+                    )}
+                  </TabsContent>
+                </Tabs>
+              );
+            })()}
+
+            {/* ── Questions accordion ── */}
+            {(() => {
+              const info = product.fragranceInfo;
+              const faqs =
+                pageContent?.faqs && pageContent.faqs.length > 0
+                  ? pageContent.faqs
+                  : [
+                      {
+                        question: "How long does it last?",
+                        questionAr: "كم يدوم العطر؟",
+                        answer: info?.longevity || "Varies by skin type.",
+                        answerAr: (info?.longevityAr || info?.longevity) || "يختلف حسب نوع البشرة.",
+                      },
+                      {
+                        question: "Can I return this?",
+                        questionAr: "هل يمكنني الإرجاع؟",
+                        answer: "Yes, free exchanges for all orders.",
+                        answerAr: "نعم، استبدال مجاني لجميع الطلبات.",
+                      },
+                    ];
+              return (
+                <div className='pt-4'>
+                  <h3 className='text-base font-bold mb-1'>{isAr ? "أسئلة" : "Questions"}</h3>
+                  <Accordion type='single' collapsible className='border-t border-gray-100'>
+                    {faqs.map((faq, idx) => (
+                      <AccordionItem key={idx} value={`faq-${idx}`}>
+                        <AccordionTrigger className='text-sm font-semibold'>
+                          {isAr ? faq.questionAr || faq.question : faq.question}
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          <p className='text-sm text-gray-700 font-medium whitespace-pre-line'>
+                            {isAr ? faq.answerAr || faq.answer : faq.answer}
+                          </p>
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                </div>
+              );
+            })()}
           </div>
         </div>
       </div>
