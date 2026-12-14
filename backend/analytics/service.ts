@@ -37,6 +37,35 @@ export function computeConversionRate(
 
 // ─── Orders in a chosen date range ──────────────────────────────────────────
 
+type OrdersDb = Parameters<Parameters<typeof query>[0]>[0];
+
+/**
+ * The per-day query behind "Orders by date". Grouped by column position: the
+ * day expression carries a bound timezone parameter, and Postgres refuses to
+ * treat a second copy of a parameterised expression as the same GROUP BY column.
+ */
+export function buildOrdersInRangeQuery(db: OrdersDb, range: DateRange) {
+  const localDay = sql<string>`to_char((${order.createdAt} AT TIME ZONE ${STORE_TIME_ZONE})::date, 'YYYY-MM-DD')`;
+  const startsAt = sql`((${range.from}::date)::timestamp AT TIME ZONE ${STORE_TIME_ZONE})`;
+  const endsAt = sql`(((${range.to}::date + 1))::timestamp AT TIME ZONE ${STORE_TIME_ZONE})`;
+
+  return db
+    .select({
+      day: localDay,
+      orders: count(),
+      cancelled: sql<number>`count(*) filter (where ${order.status} = 'cancelled')`,
+      revenue: sql<string>`coalesce(sum(${order.total}) filter (where ${order.status} != 'cancelled'), 0)`,
+    })
+    .from(order)
+    .where(
+      and(
+        sql`${order.createdAt} >= ${startsAt}`,
+        sql`${order.createdAt} < ${endsAt}`,
+      ),
+    )
+    .groupBy(sql`1`);
+}
+
 /**
  * Orders per day between two calendar dates (inclusive), with days counted in
  * the store's timezone. Counts every order placed, including ones removed
@@ -46,26 +75,7 @@ export function computeConversionRate(
 export const getOrdersInRange = (range: DateRange) =>
   Effect.gen(function* () {
     return yield* query(async (db) => {
-      const localDay = sql<string>`to_char((${order.createdAt} AT TIME ZONE ${STORE_TIME_ZONE})::date, 'YYYY-MM-DD')`;
-      const startsAt = sql`((${range.from}::date)::timestamp AT TIME ZONE ${STORE_TIME_ZONE})`;
-      const endsAt = sql`(((${range.to}::date + 1))::timestamp AT TIME ZONE ${STORE_TIME_ZONE})`;
-
-      const rows = await db
-        .select({
-          day: localDay,
-          orders: count(),
-          cancelled: sql<number>`count(*) filter (where ${order.status} = 'cancelled')`,
-          revenue: sql<string>`coalesce(sum(${order.total}) filter (where ${order.status} != 'cancelled'), 0)`,
-        })
-        .from(order)
-        .where(
-          and(
-            sql`${order.createdAt} >= ${startsAt}`,
-            sql`${order.createdAt} < ${endsAt}`,
-          ),
-        )
-        .groupBy(localDay)
-        .execute();
+      const rows = await buildOrdersInRangeQuery(db, range).execute();
 
       return buildRangeReport(
         range,
