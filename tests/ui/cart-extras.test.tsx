@@ -79,3 +79,48 @@ describe("minimal cart uses the extras", () => {
     expect(html).toContain("Meeza");
   });
 });
+
+import { CartPageModernTemplate } from "#root/components/template-system/cartPage/CartPageModernTemplate";
+
+// The shared shadcn Button relies on the global React that the app build injects.
+(globalThis as { React?: typeof React }).React = React;
+
+describe("modern cart (the one the live store uses) shows the design too", () => {
+  const item = (id: string, free = 0) => ({
+    id,
+    name: `Perfume ${id}`,
+    price: 650,
+    originalPrice: 800,
+    quantity: 1,
+    freeQuantity: free,
+    available: true,
+  });
+  const html = renderToStaticMarkup(
+    <CartPageModernTemplate
+      items={[item("a"), item("b"), item("c", 1)]}
+      totals={{
+        subtotal: 1950,
+        grandTotal: 1300,
+        appliedOffers: [
+          { name: "Buy 2 Get 1", discountAmount: 650, freeShipping: false },
+          { name: "Free Shipping", discountAmount: 0, freeShipping: true },
+        ],
+      }}
+      extraContent={<div>QUICK-ADD-SLOT</div>}
+    />,
+  );
+
+  it("shows the bottle pill, free tag, saving box, struck total and payment badges", () => {
+    expect(html).toContain("3 bottles");
+    expect(html).toContain("Free with Buy 2 Get 1");
+    expect(html).toContain("You are saving");
+    expect(html).toContain("2400.00");
+    expect(html).toContain("Cash on delivery or pay online");
+  });
+
+  it("shows Shipping FREE, the quick-add slot and the offer line", () => {
+    expect(html).toMatch(/Shipping<\/span>[^]*?FREE/);
+    expect(html).toContain("QUICK-ADD-SLOT");
+    expect(html).toContain("Buy 2 Get 1");
+  });
+});

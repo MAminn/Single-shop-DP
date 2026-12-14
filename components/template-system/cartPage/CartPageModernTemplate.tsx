@@ -4,6 +4,14 @@ import {
   AppliedOffersSavings,
   computeOfferSavingsTotal,
 } from "./AppliedOffersSavings";
+import { RewardLadder } from "./RewardLadder";
+import {
+  BottleCountPill,
+  FreeItemTag,
+  PaymentBadges,
+  SavingBox,
+  freeItemOfferName,
+} from "./CartExtras";
 import { Button } from "#root/components/ui/button";
 import { Input } from "#root/components/ui/input";
 import {
@@ -102,6 +110,7 @@ export function CartPageModernTemplate({
   onRemoveCoupon,
   couponNotice,
   onDismissCouponNotice,
+  extraContent,
 }: CartPageModernTemplateProps) {
   const [couponCode, setCouponCode] = React.useState("");
   const [isApplyingCoupon, setIsApplyingCoupon] = React.useState(false);
@@ -169,6 +178,16 @@ export function CartPageModernTemplate({
   const cartSubtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
   const cartQuantity = items.reduce((s, i) => s + i.quantity, 0);
   const appliedOffers = totals.appliedOffers ?? [];
+  const hasFreeShipping = appliedOffers.some((o) => o.freeShipping);
+  const freeOfferName = freeItemOfferName(appliedOffers);
+  const originalTotal = items.reduce(
+    (sum, i) => sum + (i.originalPrice ?? i.price) * i.quantity,
+    0,
+  );
+  const showOriginalTotal = originalTotal > totals.grandTotal + 0.001;
+  const savedAmount = showOriginalTotal
+    ? originalTotal - totals.grandTotal
+    : totalSavings;
 
   return (
     <>
@@ -178,18 +197,16 @@ export function CartPageModernTemplate({
         {/* ── Page heading ───────────────────────────────── */}
         <h1 className='text-2xl sm:text-3xl font-extrabold uppercase tracking-tight mb-6'>
           {t("cart.title") || "Shopping Cart"}
-          <span className='ms-3 text-sm font-semibold tracking-widest text-muted-foreground uppercase'>
-            ({items.length} {items.length === 1 ? "item" : "items"})
-          </span>
+          <BottleCountPill count={cartQuantity} />
         </h1>
 
-        {/* Offer progress banner */}
-        {/* <OfferProgressBanner
-          cartSubtotal={cartSubtotal}
-          cartQuantity={cartQuantity}
+        {/* Reward ladder (progress toward the next offer) + quick-add chips */}
+        <RewardLadder
+          items={items}
           appliedOffers={appliedOffers}
           currency={currency}
-        /> */}
+        />
+        {extraContent}
 
         <div className='lg:grid lg:grid-cols-[1fr_380px] lg:gap-12'>
           {/* ── Items list ─────────────────────────────────── */}
@@ -235,6 +252,9 @@ export function CartPageModernTemplate({
                             <p className='text-xs text-muted-foreground mt-0.5'>
                               {item.variant}
                             </p>
+                          )}
+                          {(item.freeQuantity ?? 0) > 0 && (
+                            <FreeItemTag offerName={freeOfferName} />
                           )}
                           <div className='flex items-center gap-1.5 mt-1 flex-wrap'>
                             {item.originalPrice != null && item.originalPrice > item.price && (
@@ -349,6 +369,9 @@ export function CartPageModernTemplate({
                           <p className='text-xs text-muted-foreground mt-0.5'>
                             {item.variant}
                           </p>
+                        )}
+                        {(item.freeQuantity ?? 0) > 0 && (
+                          <FreeItemTag offerName={freeOfferName} />
                         )}
                         <div className='flex items-center gap-1.5 mt-1 flex-wrap'>
                           {item.originalPrice != null && item.originalPrice > item.price && (
@@ -594,7 +617,15 @@ export function CartPageModernTemplate({
                 />
 
                 {/* Shipping */}
-                {totals.shipping !== undefined && (
+                {hasFreeShipping && (
+                  <div className='flex justify-between'>
+                    <span className='text-muted-foreground'>
+                      {t("cart.shipping") || "Shipping"}
+                    </span>
+                    <span className='font-semibold text-emerald-700'>FREE</span>
+                  </div>
+                )}
+                {!hasFreeShipping && totals.shipping !== undefined && (
                   <div className='flex justify-between'>
                     <span className='text-muted-foreground'>
                       {t("cart.shipping") || "Shipping"}
@@ -614,10 +645,18 @@ export function CartPageModernTemplate({
                   {t("cart.total") || "Total"}
                 </span>
                 <span>
+                  {showOriginalTotal && (
+                    <span className='me-2 text-base font-semibold text-red-600 line-through'>
+                      {currency}
+                      {originalTotal.toFixed(2)}
+                    </span>
+                  )}
                   {currency}
                   {totals.grandTotal.toFixed(2)}
                 </span>
               </div>
+
+              <SavingBox amount={savedAmount} currency={currency} />
 
               {/* Trust signals — directly above Proceed to Checkout */}
               <div className='flex flex-wrap items-center justify-center gap-4 sm:gap-6 border-t border-stone-100 pt-4'>
@@ -643,12 +682,16 @@ export function CartPageModernTemplate({
 
               {/* Proceed button — hidden on mobile (sticky bar handles it) */}
               <Button
-                className='w-full font-bold tracking-wide uppercase hidden sm:flex'
+                className='w-full rounded-full font-bold tracking-wide uppercase hidden sm:flex justify-between px-6'
                 size='lg'
                 onClick={onProceedToCheckout}
                 disabled={isUpdating || items.length === 0}>
-                {t("cart.proceed_to_checkout") || "Proceed to Checkout"}
-                <ArrowRight className='w-4 h-4 ms-2' />
+                <span>{t("cart.checkout") || "Checkout"}</span>
+                <span className='flex items-center gap-3 normal-case'>
+                  {currency}
+                  {totals.grandTotal.toFixed(2)}
+                  <ArrowRight className='w-4 h-4' />
+                </span>
               </Button>
 
               {/* Divider */}
@@ -667,25 +710,7 @@ export function CartPageModernTemplate({
                 {t("cart.continue_shopping") || "Continue Shopping"}
               </Button>
 
-              {/* Payment logos */}
-              <div className='pt-2 border-t flex items-center justify-center gap-2 flex-wrap'>
-                <span className='text-xs text-muted-foreground mr-1'>
-                  We accept
-                </span>
-                <span className='inline-flex items-center px-2 py-0.5 rounded border text-xs font-bold text-blue-700 bg-white border-blue-200'>
-                  VISA
-                </span>
-                <span className='inline-flex items-center px-2 py-0.5 rounded border text-xs font-bold bg-white border-gray-200'>
-                  <span className='text-red-500'>●</span>
-                  <span className='text-yellow-500 -ms-1'>●</span>
-                </span>
-                <span className='inline-flex items-center px-2 py-0.5 rounded border text-xs font-bold text-green-700 bg-white border-green-200'>
-                  meeza
-                </span>
-                <span className='inline-flex items-center px-2 py-0.5 rounded border text-xs font-bold bg-white border-gray-200'>
-                  🍎 Pay
-                </span>
-              </div>
+              <PaymentBadges />
             </div>
           </div>
         </div>
