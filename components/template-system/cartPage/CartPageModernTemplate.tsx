@@ -23,10 +23,7 @@ import {
   ShoppingCart,
   ArrowRight,
   ArrowLeft,
-  ShieldCheck,
-  Lock,
-  Truck,
-  RotateCcw,
+  ChevronDown,
 } from "lucide-react";
 import { useMinimalI18n } from "#root/lib/i18n/MinimalI18nContext";
 
@@ -115,6 +112,7 @@ export function CartPageModernTemplate({
   extraContent,
 }: CartPageModernTemplateProps) {
   const [couponCode, setCouponCode] = React.useState("");
+  const [promoOpen, setPromoOpen] = React.useState(false);
   const [isApplyingCoupon, setIsApplyingCoupon] = React.useState(false);
   const [couponFeedback, setCouponFeedback] = React.useState<{
     success: boolean;
@@ -467,108 +465,6 @@ export function CartPageModernTemplate({
                 </div>
               ))}
             </div>
-
-            {/* ── Coupon code ──────────────────────────────── */}
-            <div className='mt-6 pt-6 border-t'>
-              <div className='flex flex-col sm:flex-row items-start sm:items-center gap-4'>
-                <p className='text-sm font-semibold shrink-0'>
-                  Apply promo code
-                </p>
-                <div className='flex gap-2 flex-1 w-full sm:w-auto items-center'>
-                  <Input
-                    placeholder={t("cart.enter_code") || "Enter coupon code"}
-                    value={couponCode}
-                    onChange={(e) => {
-                      setCouponCode(e.target.value);
-                      if (couponFeedback) setCouponFeedback(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleApplyCoupon();
-                    }}
-                    disabled={isUpdating || isApplyingCoupon}
-                    aria-invalid={couponFeedback?.success === false}
-                    aria-describedby='promo-code-feedback'
-                    className={`flex-1 text-sm ${
-                      couponFeedback && !couponFeedback.success
-                        ? "border-red-300 focus-visible:ring-red-300"
-                        : ""
-                    }`}
-                  />
-                  <Button
-                    variant='primary'
-                    onClick={handleApplyCoupon}
-                    disabled={isUpdating || isApplyingCoupon || !couponCode.trim()}
-                    className='shrink-0 font-bold tracking-wide'>
-                    {isApplyingCoupon
-                      ? t("cart.checking") || "Checking…"
-                      : t("cart.apply") || "Apply"}
-                  </Button>
-                </div>
-              </div>
-
-              <div id='promo-code-feedback' aria-live='polite'>
-                {/* A code that stopped being valid on its own (cart edited,
-                    code expired between visits, etc.) */}
-                {couponNotice && (
-                  <p className='text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-3 py-2 mt-3'>
-                    {couponNotice}
-                  </p>
-                )}
-
-                {couponFeedback && (
-                  <p
-                    className={`text-xs mt-2 ${
-                      couponFeedback.success ? "text-green-600" : "text-red-600"
-                    }`}>
-                    {couponFeedback.message}
-                  </p>
-                )}
-              </div>
-
-              {/* Currently applied code, with a way to remove it */}
-              {appliedCoupon && (
-                <div className='flex items-center justify-between gap-3 mt-3 px-3 py-2 rounded-md bg-green-50 border border-green-100'>
-                  <p className='text-xs text-green-700 min-w-0'>
-                    <span className='font-semibold'>{appliedCoupon.code}</span>
-                    {appliedCoupon.discountLabel
-                      ? ` — ${appliedCoupon.discountLabel}`
-                      : ""}
-                    {totals.discount != null && totals.discount > 0
-                      ? ` · saving ${currency}${totals.discount.toFixed(2)}`
-                      : ""}
-                  </p>
-                  {onRemoveCoupon && (
-                    <button
-                      type='button'
-                      onClick={handleRemoveCoupon}
-                      className='text-[11px] font-medium uppercase tracking-wide text-green-700 hover:text-green-900 underline shrink-0'>
-                      Remove
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* ── Trust badges ─────────────────────────────── */}
-            {/* Desktop only — on mobile these are shown after the order summary */}
-            <div className='hidden lg:grid mt-8 pt-6 border-t grid-cols-4 gap-4 text-center text-xs text-muted-foreground'>
-              <div className='flex flex-col items-center gap-1.5'>
-                <ShieldCheck className='w-5 h-5 text-muted-foreground/70' />
-                <span>100% Authentic Products</span>
-              </div>
-              <div className='flex flex-col items-center gap-1.5'>
-                <Lock className='w-5 h-5 text-muted-foreground/70' />
-                <span>Secure Payments</span>
-              </div>
-              <div className='flex flex-col items-center gap-1.5'>
-                <Truck className='w-5 h-5 text-muted-foreground/70' />
-                <span>Fast &amp; Reliable Delivery</span>
-              </div>
-              <div className='flex flex-col items-center gap-1.5'>
-                <RotateCcw className='w-5 h-5 text-muted-foreground/70' />
-                <span>Easy Returns</span>
-              </div>
-            </div>
           </div>
 
           {/* ── Order Summary ──────────────────────────────── */}
@@ -633,6 +529,98 @@ export function CartPageModernTemplate({
                 )}
               </div>
 
+              {/* Promo code — collapsed until asked for */}
+              <div>
+                <button
+                  type='button'
+                  onClick={() => setPromoOpen((o) => !o)}
+                  aria-expanded={promoOpen || !!appliedCoupon}
+                  className='inline-flex items-center gap-1 text-[15px] underline underline-offset-4 decoration-stone-300 hover:decoration-stone-600'>
+                  Have a promo code?
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${promoOpen || appliedCoupon ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {(promoOpen || !!appliedCoupon || !!couponFeedback || !!couponNotice) && (
+                  <div className='pt-3'>
+        <div className='flex items-center gap-2'>
+          <div className='flex gap-2 flex-1 w-full sm:w-auto items-center'>
+            <Input
+              placeholder={t("cart.enter_code") || "Enter coupon code"}
+              value={couponCode}
+              onChange={(e) => {
+                setCouponCode(e.target.value);
+                if (couponFeedback) setCouponFeedback(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleApplyCoupon();
+              }}
+              disabled={isUpdating || isApplyingCoupon}
+              aria-invalid={couponFeedback?.success === false}
+              aria-describedby='promo-code-feedback'
+              className={`flex-1 text-sm ${
+                couponFeedback && !couponFeedback.success
+                  ? "border-red-300 focus-visible:ring-red-300"
+                  : ""
+              }`}
+            />
+            <Button
+              variant='primary'
+              onClick={handleApplyCoupon}
+              disabled={isUpdating || isApplyingCoupon || !couponCode.trim()}
+              className='shrink-0 font-bold tracking-wide'>
+              {isApplyingCoupon
+                ? t("cart.checking") || "Checking…"
+                : t("cart.apply") || "Apply"}
+            </Button>
+          </div>
+        </div>
+
+        <div id='promo-code-feedback' aria-live='polite'>
+          {/* A code that stopped being valid on its own (cart edited,
+              code expired between visits, etc.) */}
+          {couponNotice && (
+            <p className='text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-3 py-2 mt-3'>
+              {couponNotice}
+            </p>
+          )}
+
+          {couponFeedback && (
+            <p
+              className={`text-xs mt-2 ${
+                couponFeedback.success ? "text-green-600" : "text-red-600"
+              }`}>
+              {couponFeedback.message}
+            </p>
+          )}
+        </div>
+
+        {/* Currently applied code, with a way to remove it */}
+        {appliedCoupon && (
+          <div className='flex items-center justify-between gap-3 mt-3 px-3 py-2 rounded-md bg-green-50 border border-green-100'>
+            <p className='text-xs text-green-700 min-w-0'>
+              <span className='font-semibold'>{appliedCoupon.code}</span>
+              {appliedCoupon.discountLabel
+                ? ` — ${appliedCoupon.discountLabel}`
+                : ""}
+              {totals.discount != null && totals.discount > 0
+                ? ` · saving ${currency}${totals.discount.toFixed(2)}`
+                : ""}
+            </p>
+            {onRemoveCoupon && (
+              <button
+                type='button'
+                onClick={handleRemoveCoupon}
+                className='text-[11px] font-medium uppercase tracking-wide text-green-700 hover:text-green-900 underline shrink-0'>
+                Remove
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+                )}
+              </div>
+
               {/* Total */}
               <div className='border-t pt-4 flex justify-between items-baseline gap-3 font-extrabold text-lg'>
                 <span className='uppercase tracking-wide'>
@@ -672,26 +660,6 @@ export function CartPageModernTemplate({
           </div>
         </div>
 
-        {/* ── Trust badges (mobile only — appears after order summary) ── */}
-        <div className='lg:hidden mt-8 pt-6 border-t grid grid-cols-2 sm:grid-cols-4 gap-4 text-center text-xs text-muted-foreground'>
-          <div className='flex flex-col items-center gap-1.5'>
-            <ShieldCheck className='w-5 h-5 text-muted-foreground/70' />
-            <span>100% Authentic Products</span>
-          </div>
-          <div className='flex flex-col items-center gap-1.5'>
-            <Lock className='w-5 h-5 text-muted-foreground/70' />
-            <span>Secure Payments</span>
-          </div>
-          <div className='flex flex-col items-center gap-1.5'>
-            <Truck className='w-5 h-5 text-muted-foreground/70' />
-            <span>Fast &amp; Reliable Delivery</span>
-          </div>
-          <div className='flex flex-col items-center gap-1.5'>
-            <RotateCcw className='w-5 h-5 text-muted-foreground/70' />
-            <span>Easy Returns</span>
-          </div>
-        </div>
-
       </div>
     </div>
 
@@ -713,14 +681,13 @@ export function CartPageModernTemplate({
             <p className='text-base font-extrabold'>{formatMoney(currency, totals.grandTotal)}</p>
           </div>
         </div>
-        <Button
-          className='w-full font-bold tracking-wide text-xs uppercase'
-          size='lg'
+        <CheckoutPill
+          label={t("cart.checkout") || "Checkout"}
+          total={totals.grandTotal}
+          currency={currency}
           onClick={onProceedToCheckout}
-          disabled={isUpdating || items.length === 0}>
-          {t("cart.proceed_to_checkout") || "Proceed to Checkout"}
-          <ArrowRight className='w-4 h-4 ms-2' />
-        </Button>
+          disabled={isUpdating || items.length === 0}
+        />
       </div>
     </div>
     </>

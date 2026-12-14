@@ -123,4 +123,10 @@ describe("modern cart (the one the live store uses) shows the design too", () =>
     expect(html).toContain("QUICK-ADD-SLOT");
     expect(html).toContain("Buy 2 Get 1");
   });
+
+  it("keeps the promo code collapsed in the summary and drops the trust-icon row", () => {
+    expect(html).toContain("Have a promo code?");
+    expect(html).not.toContain("Enter coupon code");
+    expect(html).not.toContain("100% Authentic Products");
+  });
 });

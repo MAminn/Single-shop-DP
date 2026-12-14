@@ -60,7 +60,7 @@ export function AppliedOffersSavings({
         <li className="flex items-center justify-between gap-3 text-[11px]">
           <span>Promo code</span>
           <span className="font-semibold">
-            −{promoDiscount.toFixed(2)} {currency}
+            −{formatMoney(currency, promoDiscount)}
           </span>
         </li>
       )}
@@ -79,8 +79,7 @@ export function AppliedOffersSavings({
           aria-expanded={expanded}
         >
           <span className="text-[11px] font-semibold tracking-wide">
-            🎉 Saving {currency}
-            {totalSavings.toFixed(2)}
+            Saving {formatMoney(currency, totalSavings)}
             {!expanded && (
               <span className="font-normal opacity-90"> — tap for details</span>
             )}
