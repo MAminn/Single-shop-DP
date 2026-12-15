@@ -24,3 +24,26 @@ describe("product page matches the design's Details tabs and Questions", () => {
     expect(src).not.toContain("<AccordionItem value='best-layered-with'");
   });
 });
+
+describe("product page follows the 'Scent first' design", () => {
+  it("has the free-shipping strip, notes pyramid, story and reviews loop", () => {
+    expect(src).toContain("pb-fd_36s");
+    expect(src).toContain("Top · first minutes");
+    expect(src).toContain("Middle · the heart");
+    expect(src).toContain("Base · what stays");
+    expect(src).toContain("The story");
+    expect(src).toContain("What SYNT customers say");
+    expect(src).toContain("pb-mq_48s");
+  });
+
+  it("buy block has quantity stepper, Add to cart and Buy now", () => {
+    expect(src).toContain("data-add-to-cart='true'");
+    expect(src).toContain("data-buy-now='true'");
+    expect(src).toContain("Decrease quantity");
+  });
+
+  it("no longer renders the old breadcrumb or About accordion", () => {
+    expect(src).not.toContain("<AccordionItem value='about'");
+    expect(src).not.toContain("t(\"product.home\")");
+  });
+});

@@ -764,3 +764,7 @@ html[data-noir-chrome="true"] #global-navbar {
 html[data-noir-chrome="true"] [data-shop-breadcrumb] {
   display: none !important;
 }
+
+/* Product page: moving free-shipping strip and the reviews loop */
+@keyframes pb-fd{to{transform:translateX(-50%)}}
+@keyframes pb-mq{to{transform:translateX(-50%)}}

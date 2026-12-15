@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "#root/components/ui/dropdown-menu";
 import { canViewDashboard } from "#root/shared/auth/roles";
+import { isProductRoute } from "#root/components/template-system/minimal/isProductRoute";
 import { orderNavCategories } from "#root/components/template-system/shared/orderNavCategories";
 import { usePageContext } from "vike-react/usePageContext";
 
@@ -154,7 +155,7 @@ export function MinimalNavbar() {
   return (
     <>
       {/* ── Scrolling Marquee ── */}
-      {marqueeEnabled && marqueeText && (
+      {marqueeEnabled && marqueeText && !isProductRoute(urlOriginal) && (
         <Marquee
           key={marqueeText}
           text={marqueeText}

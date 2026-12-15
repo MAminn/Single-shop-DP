@@ -33,6 +33,9 @@ import {
   Check,
   X,
   Eye,
+  Banknote,
+  Undo2,
+  Truck,
 } from "lucide-react";
 import { useMinimalI18n } from "#root/lib/i18n/MinimalI18nContext";
 import { useCart } from "#root/lib/context/CartContext";
@@ -50,6 +53,7 @@ import { getStoreOwnerId } from "#root/shared/config/store";
 import type { HomepageContent } from "#root/shared/types/homepage-content";
 import { navigate } from "vike/client/router";
 import { buildInfoBoxes, splitNotes } from "#root/shared/product-page/info-boxes";
+import { formatMoney } from "#root/components/template-system/cartPage/CartExtras";
 
 /* ═══════════════════════════════════════════════════════════════════
    Props
@@ -408,764 +412,655 @@ export function ProductPageMinimal({
     allProducts && allProducts.length > 0 ? allProducts : relatedProducts || []
   ).filter((p) => p.id !== product.id);
 
+  const DISPLAY = { fontFamily: "var(--font-heading, 'Poppins', sans-serif)" };
+  const info = product.fragranceInfo;
+  const pick = (en?: string, ar?: string) => (isAr && ar?.trim() ? ar : en);
+  const gender = pick(info?.gender, info?.genderAr);
+  const insp = product.inspiredBy;
+  const ingredients = pick(info?.ingredients, info?.ingredientsAr);
+  const stripText = isAr
+    ? "شحن مجاني عند شراء قطعتين أو أكثر"
+    : "Free shipping on 2+ bottles";
+  const nudge = isAr
+    ? pageContent?.nudgeTextAr || pageContent?.nudgeText
+    : pageContent?.nudgeText;
+  const boxes = buildInfoBoxes(product.fragranceInfo, isAr);
+  const layers = [
+    {
+      key: "top",
+      label: isAr ? "المقدمة · أول دقائق" : "Top · first minutes",
+      notes: splitNotes(pick(info?.topNotes, info?.topNotesAr)).map((n) => toSimpleText(n) ?? n),
+      bg: "bg-[#e7f6ee] max-w-[78%]",
+    },
+    {
+      key: "middle",
+      label: isAr ? "القلب · لب العطر" : "Middle · the heart",
+      notes: splitNotes(pick(info?.middleNotes, info?.middleNotesAr)).map((n) => toSimpleText(n) ?? n),
+      bg: "bg-[#f6e9d6] max-w-[89%]",
+    },
+    {
+      key: "base",
+      label: isAr ? "القاعدة · ما يبقى" : "Base · what stays",
+      notes: splitNotes(pick(info?.baseNotes, info?.baseNotesAr)).map((n) => toSimpleText(n) ?? n),
+      bg: "bg-[#e6dfd6]",
+    },
+  ].filter((l) => l.notes.length > 0);
+  const story = pick(info?.about, info?.aboutAr) || product.description || "";
+  const tagline = pick(info?.tagline, info?.taglineAr);
+  const badges = info?.badges ?? [];
+  const faqs =
+    pageContent?.faqs && pageContent.faqs.length > 0
+      ? pageContent.faqs
+      : [
+          {
+            question: "How long does it last?",
+            questionAr: "كم يدوم العطر؟",
+            answer: info?.longevity || "Varies by skin type.",
+            answerAr: (info?.longevityAr || info?.longevity) || "يختلف حسب نوع البشرة.",
+          },
+          {
+            question: "Can I return this?",
+            questionAr: "هل يمكنني الإرجاع؟",
+            answer: "Yes, free exchanges for all orders.",
+            answerAr: "نعم، استبدال مجاني لجميع الطلبات.",
+          },
+        ];
+  const unitPrice = (p: FeaturedProduct) =>
+    p.discountPrice != null && Number(p.discountPrice) < p.price
+      ? Number(p.discountPrice)
+      : p.price;
+  const addLayerProduct = (p: FeaturedProduct) => {
+    const ok = addItem(
+      {
+        id: p.id,
+        name: p.name,
+        price: unitPrice(p),
+        stock: p.stock || 99,
+        imageUrl: p.imageUrl,
+        categoryName: p.categoryName || undefined,
+        available: (p.stock || 0) > 0,
+      },
+      1,
+      {},
+    );
+    if (ok) {
+      trackAddToCartEvent(trackEvent, {
+        id: p.id,
+        name: p.name,
+        price: unitPrice(p),
+        categoryName: p.categoryName,
+      });
+      showCartToast({ name: p.name, price: unitPrice(p), imageUrl: p.imageUrl || "" });
+    }
+  };
+  const tabTrigger =
+    "min-h-11 flex-none rounded-full border-[1.5px] border-[#dcd9d2] bg-white px-4 text-[13.5px] font-semibold text-[#1c1917] shadow-none data-[state=active]:border-[#1c1917] data-[state=active]:bg-[#1c1917] data-[state=active]:text-white data-[state=active]:shadow-none";
+  const tabPanel =
+    "mt-0 rounded-[18px] border border-[#ecebe6] bg-white p-4 text-[14.5px] leading-[1.6] text-[#44403c]";
+  const assureIcon = (text: string) => {
+    const l = text.toLowerCase();
+    if (/cash|دفع|كاش/.test(l)) return Banknote;
+    if (/return|exchange|استبدال|إرجاع|ارجاع/.test(l)) return Undo2;
+    if (/ship|deliver|شحن|توصيل/.test(l)) return Truck;
+    return Check;
+  };
+  const h2 = "mb-3 text-[19px] font-bold leading-[1.2] tracking-[-0.02em]";
+
   return (
-    <div className={`product-page-minimal bg-white ${className}`}>
-      {/* ═══════════════════════════════════════════════
-          BREADCRUMB
-          ═══════════════════════════════════════════════ */}
-      <div className='border-b border-gray-100 py-4 px-4 sm:px-6 lg:px-8'>
-        <div className='max-w-7xl mx-auto'>
-          <nav className='text-sm text-gray-500 font-light'>
-            <a href='/' className='hover:text-gray-900'>
-              {t("product.home")}
-            </a>
-            <span className='mx-2 text-gray-300'>&gt;</span>
-            {product.categoryName && (
-              <>
-                <a href='/shop' className='hover:text-gray-900'>
-                  {product.categoryName}
-                </a>
-                <span className='mx-2 text-gray-300'>&gt;</span>
-              </>
-            )}
-            <a href='/shop' className='hover:text-gray-900'>
-              {t("product.shop")}
-            </a>
-            <span className='mx-2 text-gray-300'>&gt;</span>
-            <span className='text-gray-900'>{product.name}</span>
-          </nav>
+    <div
+      className={`product-page-minimal bg-[#f6f5f1] pb-7 text-[#1c1917] ${className}`}>
+      {/* ── Moving strip under the header ── */}
+      <div
+        role='note'
+        aria-label={stripText}
+        className='overflow-hidden bg-[#1c1917] py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white lg:py-3 lg:text-xs'
+        style={DISPLAY}>
+        <div
+          aria-hidden='true'
+          className='flex w-max animate-[pb-fd_36s_linear_infinite] motion-reduce:animate-none'>
+          {Array.from({ length: 16 }).map((_, i) => (
+            <span
+              key={i}
+              className='inline-flex flex-none items-center gap-2 whitespace-nowrap pe-9'>
+              <Truck className='h-[15px] w-[15px] text-[#6ee7c5]' />
+              {stripText}
+            </span>
+          ))}
         </div>
       </div>
 
-      {/* ═══════════════════════════════════════════════
-          MAIN CONTENT — Two-column split on desktop
-          ═══════════════════════════════════════════════ */}
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12'>
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12'>
-          {/* ── COLUMN 1: Image Gallery ── */}
-          <div className='flex gap-3'>
-            {/* Vertical thumbnails strip (desktop) */}
+      {/* ── Hero: picture + buy block ── */}
+      <section className='bg-gradient-to-b from-[#e9e6df] to-[#f6f5f1] lg:bg-none'>
+        <div className='mx-auto grid max-w-[1180px] gap-0 px-4 lg:grid-cols-2 lg:items-start lg:gap-10 lg:px-6 lg:pt-6'>
+          <div className='min-w-0 lg:sticky lg:top-[90px]'>
+            <div className='relative -mx-4 h-[min(78vw,340px)] lg:mx-0 lg:h-auto lg:aspect-square lg:overflow-hidden lg:rounded-3xl lg:bg-[#ebe8e1]'>
+              <img
+                ref={mainImageRef}
+                src={images[selectedImage]?.url || product.imageUrl}
+                alt={product.name}
+                className='block h-full w-full object-contain mix-blend-multiply'
+              />
+              {product.available && (
+                <span
+                  className={cn(
+                    "absolute start-4 top-3 rounded-full bg-white px-[9px] py-[3px] text-[11.5px] font-semibold leading-[1.4] text-[#1c1917] shadow-[0_1px_3px_rgba(0,0,0,0.14)]",
+                    product.badgeText && "animate-badge-pop",
+                  )}
+                  style={
+                    product.badgeText
+                      ? {
+                          backgroundColor: product.badgeColor || undefined,
+                          color: product.badgeTextColor || undefined,
+                        }
+                      : undefined
+                  }>
+                  {product.badgeText || t("new") || "New"}
+                </span>
+              )}
+              {showWishlist && (
+                <button
+                  type='button'
+                  onClick={() => toggleWishlist(product.id)}
+                  aria-pressed={wishlisted}
+                  aria-label={
+                    wishlisted ? t("removed_from_wishlist") : t("added_to_wishlist")
+                  }
+                  className={cn(
+                    "absolute end-4 top-2.5 z-[2] flex h-[46px] w-[46px] items-center justify-center rounded-full border bg-white",
+                    wishlisted
+                      ? "border-[#f3c9cf] text-[#c0182d]"
+                      : "border-[#ecebe6] text-[#1c1917]",
+                  )}>
+                  <Heart
+                    className={cn("h-[21px] w-[21px]", wishlisted && "fill-current")}
+                  />
+                </button>
+              )}
+            </div>
             {images.length > 1 && (
-              <div className='hidden sm:flex flex-col gap-2 w-20 flex-shrink-0'>
+              <div className='mt-2 flex gap-2 overflow-x-auto pb-1'>
                 {images.map((img, idx) => (
                   <button
                     key={idx}
+                    type='button'
                     onClick={() => handleImageClick(idx)}
-                    className={`aspect-square overflow-hidden border-2 transition-all ${
+                    className={`h-14 w-14 flex-shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-all ${
                       idx === selectedImage
-                        ? "border-stone-900 opacity-100"
-                        : "border-transparent opacity-50 hover:opacity-80"
+                        ? "border-[#1c1917]"
+                        : "border-transparent opacity-60 hover:opacity-90"
                     }`}>
                     <img
                       src={img.url}
                       alt={`${product.name} view ${idx + 1}`}
-                      className='w-full h-full object-cover'
+                      className='h-full w-full object-cover'
                       loading='lazy'
                     />
                   </button>
                 ))}
               </div>
             )}
-
-            {/* Main large image */}
-            <div className='flex-1'>
-              <div className='overflow-hidden bg-stone-50 relative'>
-                {product.available && (
-                  <span
-                    className={cn(
-                      "absolute top-3 start-3 z-10 bg-stone-900 text-white text-xs font-medium px-3 py-1",
-                      product.badgeText && "animate-badge-pop",
-                    )}
-                    style={
-                      product.badgeText
-                        ? {
-                            backgroundColor: product.badgeColor || undefined,
-                            color: product.badgeTextColor || undefined,
-                          }
-                        : undefined
-                    }>
-                    {product.badgeText || t("new") || "New"}
-                  </span>
-                )}
-                <img
-                  ref={mainImageRef}
-                  src={images[selectedImage]?.url || product.imageUrl}
-                  alt={product.name}
-                  className='w-full h-auto object-contain'
-                />
-              </div>
-
-              {/* Mobile thumbnails (horizontal) */}
-              {images.length > 1 && (
-                <div className='flex sm:hidden gap-2 mt-3 overflow-x-auto'>
-                  {images.map((img, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => handleImageClick(idx)}
-                      className={`w-16 h-16 flex-shrink-0 overflow-hidden border-2 transition-all ${
-                        idx === selectedImage
-                          ? "border-stone-900 opacity-100"
-                          : "border-transparent opacity-50 hover:opacity-80"
-                      }`}>
-                      <img
-                        src={img.url}
-                        alt={`View ${idx + 1}`}
-                        className='w-full h-full object-cover'
-                        loading='lazy'
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
 
-          {/* ── COLUMN 2: Product Info + Inline Carousels ── */}
-          <div className='space-y-3'>
-            {/* Eyebrow: who it is for */}
-            {(() => {
-              const g = isAr && product.fragranceInfo?.genderAr ? product.fragranceInfo.genderAr : product.fragranceInfo?.gender;
-              return g ? (
-                <p className='text-[11px] uppercase tracking-[0.18em] text-gray-500'>
-                  {isAr ? `لـ ${g}` : `For ${g}`}
-                </p>
-              ) : null;
-            })()}
-
-            {/* Product Name + Share/Wishlist on same row */}
-            <div className='flex items-start gap-2'>
-              <h1 className='flex-1 text-xl lg:text-2xl font-medium text-gray-900 leading-tight'>
-                {product.name}
-              </h1>
-              <div className='flex items-center gap-1.5 flex-shrink-0 pt-0.5'>
-                <button
-                  onClick={() => setShowShareMenu(!showShareMenu)}
-                  className='w-7 h-7 flex items-center justify-center border border-gray-200 hover:border-gray-900 transition-colors'
-                  aria-label={t("product.share")}>
-                  <Share2 className='w-3 h-3 text-gray-600' />
-                </button>
-                {showWishlist && (
-                  <button
-                    type='button'
-                    onClick={() => toggleWishlist(product.id)}
-                    className={cn(
-                      "w-9 h-9 flex items-center justify-center rounded-full shadow-md transition-colors",
-                      wishlisted
-                        ? "bg-red-50 text-red-500 hover:bg-red-100"
-                        : "bg-white text-stone-700 hover:bg-stone-100",
-                    )}
-                    aria-label={
-                      wishlisted ? t("removed_from_wishlist") : t("added_to_wishlist")
-                    }>
-                    <Heart
-                      className={cn("w-4 h-4", wishlisted && "fill-current")}
-                    />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Share menu dropdown */}
-            {showShareMenu && (
-              <div className='flex items-center gap-2 pb-1'>
-                <a
-                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='w-7 h-7 flex items-center justify-center border border-gray-200 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-colors'
-                  aria-label='Share on Facebook'>
-                  <Facebook className='w-3 h-3' />
-                </a>
-                <a
-                  href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}&text=${encodeURIComponent(product.name)}`}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='w-7 h-7 flex items-center justify-center border border-gray-200 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-colors'
-                  aria-label='Share on Twitter'>
-                  <Twitter className='w-3 h-3' />
-                </a>
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(product.name + " " + (typeof window !== "undefined" ? window.location.href : ""))}`}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='w-7 h-7 flex items-center justify-center border border-gray-200 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-colors'
-                  aria-label='Share on WhatsApp'>
-                  <svg
-                    className='w-3 h-3'
-                    viewBox='0 0 24 24'
-                    fill='currentColor'>
-                    <path d='M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z' />
-                  </svg>
-                </a>
-                <button
-                  onClick={() => {
-                    if (typeof navigator !== "undefined")
-                      navigator.clipboard.writeText(window.location.href);
-                  }}
-                  className='w-7 h-7 flex items-center justify-center border border-gray-200 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-colors'
-                  aria-label='Copy link'>
-                  <LinkIcon className='w-3 h-3' />
-                </button>
-              </div>
+          <div className='min-w-0 pb-[18px] pt-1'>
+            {gender && (
+              <p
+                className='text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0a7f55]'
+                style={DISPLAY}>
+                {isAr ? `لـ ${gender}` : `For ${gender}`}
+              </p>
             )}
-
-            {/* Star Rating — clickable, scrolls to reviews & opens form */}
-            <button
-              type='button'
-              className='cursor-pointer hover:opacity-80 transition-opacity'
-              onClick={() => {
-                document.getElementById("product-reviews-section")?.scrollIntoView({ behavior: "smooth" });
-                setTimeout(() => window.dispatchEvent(new CustomEvent("open-review-form")), 400);
-              }}
-            >
-              <MinimalStarRating
-                rating={product.rating ?? 0}
-                count={product.reviewCount}
-              />
-            </button>
-
-            {/* Inspired By — directly under the rating */}
-            {product.inspiredBy && (
-              <div>
-                <p className='text-[10px] text-gray-500 uppercase tracking-wide mb-0.5'>Inspired by</p>
+            <h1
+              className='mt-1.5 text-[28px] font-extrabold uppercase leading-[1.05] tracking-[-0.02em] lg:text-[40px]'
+              style={DISPLAY}>
+              {product.name}
+            </h1>
+            {insp && (
+              <p className='mt-1.5 text-[14.5px] text-[#44403c]'>
+                {isAr ? "مستوحى من" : "Inspired by"}{" "}
                 <ColoredDescription
-                  text={product.inspiredBy}
-                  className='text-sm font-semibold text-gray-800 italic'
+                  inline
+                  text={insp}
+                  className='font-semibold text-[#1c1917]'
                 />
-              </div>
+              </p>
             )}
-
-            {/* Retail price — shown as its own line under Inspired By, not as a strike-through */}
+            {(product.reviewCount ?? 0) > 0 && (
+              <button
+                type='button'
+                className='mt-1.5 block cursor-pointer hover:opacity-80'
+                onClick={() => {
+                  document.getElementById("product-reviews-section")?.scrollIntoView({ behavior: "smooth" });
+                }}>
+                <MinimalStarRating rating={product.rating ?? 0} count={product.reviewCount} />
+              </button>
+            )}
+            <p className='mt-2.5 flex items-baseline gap-2.5 tabular-nums'>
+              <b className='text-[22px]'>
+                {formatMoney(STORE_CURRENCY, displayPrice)}
+              </b>
+              {hasDiscount && (
+                <s className='text-[15px] text-[#6b645f]'>
+                  {formatMoney(STORE_CURRENCY, product.price)}
+                </s>
+              )}
+              <small
+                className={cn(
+                  "text-[13px]",
+                  product.available ? "text-[#44403c]" : "font-semibold text-red-600",
+                )}>
+                {product.available ? t("in_stock") : t("out_of_stock")}
+              </small>
+            </p>
             {!hasDiscount &&
               product.retailPrice &&
               Number(product.retailPrice) > product.price && (
-                <p className='text-sm text-gray-500'>
+                <p className='mt-1 text-[13px] text-[#6b645f]'>
                   {t("retail_price") || "Retail price"}:{" "}
-                  {Number(product.retailPrice).toFixed(2)} {STORE_CURRENCY}
+                  {formatMoney(STORE_CURRENCY, Number(product.retailPrice))}
                 </p>
               )}
 
-            {/* Price */}
-            <div>
-              {hasDiscount ? (
-                <div className='flex items-baseline gap-2'>
-                  <span className='text-lg font-semibold text-gray-900'>
-                    {(product.discountPrice as number).toFixed(2)}{" "}
-                    {STORE_CURRENCY}
-                  </span>
-                  <span className='text-sm text-gray-400 line-through'>
-                    {product.price.toFixed(2)} {STORE_CURRENCY}
-                  </span>
-                </div>
-              ) : (
-                <span className='text-lg font-semibold text-gray-900'>
-                  {product.price.toFixed(2)} {STORE_CURRENCY}
-                </span>
-              )}
-              {/* <p className='text-[10px] text-gray-400 mt-0.5'>
-                {t("price_includes_tax")}
-              </p> */}
-            </div>
-
-            {/* Stock status */}
-            {product.available ? (
-              <p className='text-sm text-emerald-600 font-bold flex items-center gap-1'>
-                <Check className='w-4 h-4' />
-                {t("in_stock")}
-              </p>
-            ) : (
-              <p className='text-sm text-red-500 font-bold'>
-                {t("out_of_stock")}
-              </p>
+            {boxes.length > 0 && (
+              <ul
+                aria-label={isAr ? "معلومات سريعة" : "Key facts"}
+                className='mt-4 grid grid-cols-2 gap-2 p-0'>
+                {boxes.map((box) => (
+                  <li
+                    key={box.key}
+                    className='min-w-0 list-none rounded-2xl border border-[#ecebe6] bg-white px-3 py-[11px]'>
+                    <small
+                      className='block text-[10px] font-semibold uppercase tracking-[0.06em] text-[#78716c]'
+                      style={DISPLAY}>
+                      {box.label}
+                    </small>
+                    <b className='mt-[3px] block text-[14.5px] font-semibold leading-[1.3]'>
+                      {box.value}
+                    </b>
+                  </li>
+                ))}
+              </ul>
             )}
 
-            {/* ── Quick facts: Lasts / Intensity / Concentration / Wear it ── */}
-            {(() => {
-              const boxes = buildInfoBoxes(product.fragranceInfo, isAr);
-              if (boxes.length === 0) return null;
-              return (
-                <div className='grid grid-cols-2 gap-2'>
-                  {boxes.map((box) => (
-                    <div
-                      key={box.key}
-                      className='rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5'>
-                      <p className='text-[10px] uppercase tracking-[0.14em] text-gray-500'>
-                        {box.label}
-                      </p>
-                      <p className='mt-0.5 text-sm font-semibold text-gray-900 leading-snug'>
-                        {box.value}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
-
-            {/* ── Promo text line (CMS-driven) ── */}
-            {/* {(() => {
-              const promoText =
-                isAr && layoutSettings.header.promoTextAr
-                  ? layoutSettings.header.promoTextAr
-                  : layoutSettings.header.promoText;
-              return promoText ? (
-                <p className='text-xs font-medium'>{promoText}</p>
-              ) : null;
-            })()} */}
-
-            {/* Variant Selector + Quantity stepper + Add to Cart + Buy Now */}
-            <div className='pt-2 border-t border-gray-100 space-y-3'>
-              {/* Variant Selector */}
+            <div className='mt-[18px] rounded-[22px] border border-[#ecebe6] bg-white p-3.5'>
               {product.variants && product.variants.length > 0 && (
-                <VariantSelector
-                  variants={product.variants}
-                  selectedVariants={selectedVariants}
-                  onVariantChange={(name, value) =>
-                    setSelectedVariants((prev) => ({ ...prev, [name]: value }))
-                  }
-                  strikethroughMap={strikethroughMap}
-                />
+                <div className='mb-3'>
+                  <VariantSelector
+                    variants={product.variants}
+                    selectedVariants={selectedVariants}
+                    onVariantChange={(name, value) =>
+                      setSelectedVariants((prev) => ({ ...prev, [name]: value }))
+                    }
+                    strikethroughMap={strikethroughMap}
+                  />
+                </div>
               )}
-
-              {/* Nudge toward the next quantity (text set in Settings) */}
-              {product.available &&
-                quantity === 1 &&
-                (isAr
-                  ? pageContent?.nudgeTextAr || pageContent?.nudgeText
-                  : pageContent?.nudgeText) && (
-                  <p className='rounded-md bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800'>
-                    {isAr
-                      ? pageContent?.nudgeTextAr || pageContent?.nudgeText
-                      : pageContent?.nudgeText}
-                  </p>
-                )}
-
-              {/* Quantity stepper + Add to Cart, side by side */}
-              <div className='flex items-stretch gap-2'>
-                {product.available && (
-                  <div className='flex items-center border border-gray-300 rounded-md shrink-0 overflow-hidden'>
+              {product.available && (
+                <div className='flex items-center justify-between gap-3'>
+                  <span className='text-[13.5px] font-semibold'>
+                    {isAr ? "الكمية" : "Quantity"}
+                  </span>
+                  <div
+                    role='group'
+                    className='flex h-11 items-center gap-0.5 overflow-hidden rounded-[14px] border-[1.5px] border-[#dcd9d2] bg-[#f3f2ee] px-[3px]'>
                     <button
+                      type='button'
                       onClick={decrementQty}
                       disabled={quantity <= 1}
-                      className='w-9 h-11 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 transition-colors'
+                      className='h-[46px] w-[46px] flex-none rounded-full bg-white text-xl leading-none disabled:opacity-35'
                       aria-label='Decrease quantity'>
-                      <Minus className='w-3.5 h-3.5' />
+                      −
                     </button>
-                    <span className='w-8 h-11 flex items-center justify-center text-sm font-medium tabular-nums'>
+                    <output className='min-w-[34px] text-center text-base font-bold tabular-nums'>
                       {quantity}
-                    </span>
+                    </output>
                     <button
+                      type='button'
                       onClick={incrementQty}
                       disabled={quantity >= maxQty}
-                      className='w-9 h-11 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 transition-colors'
+                      className='h-[46px] w-[46px] flex-none rounded-full bg-white text-xl leading-none disabled:opacity-35'
                       aria-label='Increase quantity'>
-                      <Plus className='w-3.5 h-3.5' />
+                      +
                     </button>
                   </div>
-                )}
+                </div>
+              )}
+              {product.available && quantity === 1 && nudge && (
+                <p className='mt-3 text-[13.5px] leading-[1.4] text-[#44403c]'>
+                  {nudge}
+                </p>
+              )}
+              <div className='mt-3 grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2.5'>
                 <Button
                   ref={addToCartBtnRef}
-                  size='lg'
-                  variant='outline'
-                  className='flex-1 border-gray-900 text-gray-900 hover:bg-gray-50 rounded-md h-11 py-0 text-sm font-medium shadow-none transition-all gap-2'
+                  type='button'
+                  className='flex min-h-[52px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#1c1917] px-2.5 text-[12.5px] font-bold uppercase tracking-[0.05em] text-white shadow-none hover:bg-black'
+                  style={DISPLAY}
                   onClick={handleAddToCart}
                   disabled={!product.available || !allVariantsSelected}
                   data-add-to-cart='true'>
-                  <ShoppingCart className='w-4 h-4' />
+                  <ShoppingCart className='h-[17px] w-[17px] flex-none' />
                   {product.available ? t("add_to_cart") : t("out_of_stock")}
                 </Button>
-              </div>
-
-              {/* Buy Now — skips the cart, goes straight to checkout */}
-              {product.available && (
-                <Button
-                  size='lg'
-                  className='w-full bg-black hover:bg-gray-900 text-white rounded-md py-4 text-sm font-semibold shadow-none hover:shadow-lg transition-all'
-                  onClick={handleBuyNow}
-                  disabled={!allVariantsSelected}
-                  data-buy-now='true'>
-                  {t("buy_now")}
-                </Button>
-              )}
-
-              {/* Trust notes (text set in Settings) */}
-              {pageContent?.trustNotes && pageContent.trustNotes.length > 0 && (
-                <ul className='flex flex-wrap gap-x-4 gap-y-1.5 pt-1'>
-                  {pageContent.trustNotes.map((note, idx) => (
-                    <li
-                      key={idx}
-                      className='flex items-center gap-1.5 text-xs text-gray-600'>
-                      <Check className='w-3.5 h-3.5 text-emerald-600' />
-                      {isAr ? note.textAr || note.text : note.text}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {/* ── Product info accordion: Scent Notes / About / Shipping / Returns / FAQs / Details / Best Layered With ── */}
-            <Accordion type='single' collapsible className='pt-2 border-t border-gray-100'>
-              {(() => {
-                const info = product.fragranceInfo;
-                const ingredients = isAr && info?.ingredientsAr ? info.ingredientsAr : info?.ingredients;
-
-                const about = isAr && info?.aboutAr ? info.aboutAr : info?.about;
-                const scentIntensity =
-                  isAr && info?.scentIntensityAr ? info.scentIntensityAr : info?.scentIntensity;
-                const gender = isAr && info?.genderAr ? info.genderAr : info?.gender;
-                const hasAbout =
-                  about || product.description || info?.concentration || scentIntensity || gender;
-
-                return (
-                  <>
-                    {hasAbout && (
-                      <AccordionItem value='about'>
-                        <AccordionTrigger className='text-base font-bold'>{isAr ? "عن العطر" : "About"}</AccordionTrigger>
-                        <AccordionContent>
-                          <div className='bg-gray-50 p-4 space-y-3'>
-                            {(about || product.description) && (
-                              <ColoredDescription
-                                text={about || product.description || ""}
-                                className='text-sm text-gray-800 font-medium leading-relaxed whitespace-pre-line'
-                              />
-                            )}
-                            {product.longDescription && (
-                              <ExpandableText text={product.longDescription} />
-                            )}
-                            <div className='space-y-1 pt-1'>
-                              {scentIntensity && (
-                                <div className='flex justify-between items-baseline py-1 border-b border-gray-200'>
-                                  <span className='text-sm font-semibold text-black'>
-                                    {isAr ? "شدة العطر" : "Scent Intensity"}
-                                  </span>
-                                  <span className='text-xs  text-gray-600 font-bold'>{scentIntensity}</span>
-                                </div>
-                              )}
-                              {info?.concentration && (
-                                <div className='flex justify-between items-baseline py-1 border-b border-gray-200'>
-                                  <span className='text-sm font-semibold text-black'>
-                                    {isAr ? "التركيز" : "Concentration"}
-                                  </span>
-                                  <span className='text-xs text-gray-600 font-bold'>{info.concentration}</span>
-                                </div>
-                              )}
-                              {gender && (
-                                <div className='flex justify-between items-baseline py-1'>
-                                  <span className='text-sm font-semibold text-black'>
-                                    {isAr ? "الفئة" : "Gender"}
-                                  </span>
-                                  <span className='text-xs  text-gray-600 font-bold'>{gender}</span>
-                                </div>
-                              )}
-                              {info?.longevity && (
-                                <div className='flex justify-between items-baseline py-1 border-t border-gray-200'>
-                                  <span className='text-sm font-semibold text-black'>
-                                    {isAr ? "الثبات" : "Longevity"}
-                                  </span>
-                                  <span className='text-xs text-gray-600 font-bold'>
-                                    {isAr && info.longevityAr ? info.longevityAr : info.longevity}
-                                  </span>
-                                </div>
-                              )}
-                              {info?.whenToUse && (
-                                <div className='flex justify-between items-baseline py-1'>
-                                  <span className='text-sm font-semibold text-black'>
-                                    {isAr ? "يستخدم في" : "When to Use"}
-                                  </span>
-                                  <span className='text-xs text-right text-gray-600 font-bold'>
-                                    {isAr && info.whenToUseAr ? info.whenToUseAr : info.whenToUse}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    )}
-
-
-                    {product.specifications && product.specifications.length > 0 && (
-                      <AccordionItem value='details'>
-                        <AccordionTrigger className='text-base font-bold'>{isAr ? "التفاصيل" : "Details"}</AccordionTrigger>
-                        <AccordionContent>
-                          <div className='space-y-1'>
-                            {product.specifications.map((spec, idx) => (
-                              <div
-                                key={idx}
-                                className='flex justify-between items-baseline py-1 border-b border-gray-100 last:border-0'>
-                                <span className='text-sm font-semibold text-gray-600'>{spec.label}</span>
-                                <span className='text-sm text-gray-900 font-bold'>{spec.value}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    )}
-
-                  </>
-                );
-              })()}
-            </Accordion>
-
-            {/* ── Details tabs: Shipping / Returns / Ingredients / Layering ── */}
-            {(() => {
-              const info = product.fragranceInfo;
-              const ingredients = isAr && info?.ingredientsAr ? info.ingredientsAr : info?.ingredients;
-              return (
-                <Tabs defaultValue='shipping' className='pt-4'>
-                  <TabsList className='w-full justify-start overflow-x-auto'>
-                    <TabsTrigger value='shipping'>{isAr ? "الشحن" : "Shipping"}</TabsTrigger>
-                    <TabsTrigger value='returns'>{isAr ? "الإرجاع" : "Returns"}</TabsTrigger>
-                    {ingredients && (
-                      <TabsTrigger value='ingredients'>{isAr ? "المكونات" : "Ingredients"}</TabsTrigger>
-                    )}
-                    <TabsTrigger value='layering'>{isAr ? "التنسيق" : "Layering"}</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value='shipping' className='pt-3'>
-                    <p className='text-sm text-gray-700 font-medium whitespace-pre-line'>
-                      {isAr
-                        ? pageContent?.shippingTextAr || pageContent?.shippingText || "شحن مجاني عند طلب قطعتين أو أكثر."
-                        : pageContent?.shippingText || "Free shipping with 2+ items."}
-                    </p>
-                  </TabsContent>
-                  <TabsContent value='returns' className='pt-3'>
-                    <p className='text-sm text-gray-700 font-medium whitespace-pre-line'>
-                      {isAr
-                        ? pageContent?.returnsTextAr || pageContent?.returnsText || "استبدال مجاني لجميع الطلبات."
-                        : pageContent?.returnsText || "Free exchanges for all orders."}
-                    </p>
-                  </TabsContent>
-                  {ingredients && (
-                    <TabsContent value='ingredients' className='pt-3'>
-                      <p className='text-sm text-gray-700 font-medium leading-relaxed whitespace-pre-line'>
-                        {ingredients}
-                      </p>
-                    </TabsContent>
-                  )}
-                  <TabsContent value='layering' className='pt-3'>
-                    {mergedCategoryProducts.length > 0 ? (
-                      <InlineCategoryCarousel
-                        title={carouselTitle || (isAr ? "منتجات أخرى" : "More Products")}
-                        products={mergedCategoryProducts}
-                        currentProductId={product.id}
-                        selectedIds={selectedAddOns}
-                        onToggle={toggleAddOn}
-                      />
-                    ) : (
-                      <p className='text-sm font-light text-gray-600'>
-                        {isAr
-                          ? "ابقوا معنا لمعرفة تركيبات التنسيق التي نوصي بها.."
-                          : "Stay tuned for our recommended layering combination.."}
-                      </p>
-                    )}
-                  </TabsContent>
-                </Tabs>
-              );
-            })()}
-
-            {/* ── Questions accordion ── */}
-            {(() => {
-              const info = product.fragranceInfo;
-              const faqs =
-                pageContent?.faqs && pageContent.faqs.length > 0
-                  ? pageContent.faqs
-                  : [
-                      {
-                        question: "How long does it last?",
-                        questionAr: "كم يدوم العطر؟",
-                        answer: info?.longevity || "Varies by skin type.",
-                        answerAr: (info?.longevityAr || info?.longevity) || "يختلف حسب نوع البشرة.",
-                      },
-                      {
-                        question: "Can I return this?",
-                        questionAr: "هل يمكنني الإرجاع؟",
-                        answer: "Yes, free exchanges for all orders.",
-                        answerAr: "نعم، استبدال مجاني لجميع الطلبات.",
-                      },
-                    ];
-              return (
-                <div className='pt-4'>
-                  <h3 className='text-base font-bold mb-1'>{isAr ? "أسئلة" : "Questions"}</h3>
-                  <Accordion type='single' collapsible className='border-t border-gray-100'>
-                    {faqs.map((faq, idx) => (
-                      <AccordionItem key={idx} value={`faq-${idx}`}>
-                        <AccordionTrigger className='text-sm font-semibold'>
-                          {isAr ? faq.questionAr || faq.question : faq.question}
-                        </AccordionTrigger>
-                        <AccordionContent>
-                          <p className='text-sm text-gray-700 font-medium whitespace-pre-line'>
-                            {isAr ? faq.answerAr || faq.answer : faq.answer}
-                          </p>
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  </Accordion>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
-      </div>
-
-      {/* ═══════════════════════════════════════════════
-          HOW IT SMELLS — notes pyramid + the story
-          ═══════════════════════════════════════════════ */}
-      {(() => {
-        const info = product.fragranceInfo;
-        const pick = (en?: string, ar?: string) =>
-          isAr && ar?.trim() ? ar : en;
-        const layers = [
-          {
-            key: "top",
-            label: isAr ? "المقدمة" : "Top",
-            notes: splitNotes(pick(info?.topNotes, info?.topNotesAr)).map((n) => toSimpleText(n) ?? n),
-            tint: "bg-amber-50",
-          },
-          {
-            key: "middle",
-            label: isAr ? "القلب" : "Heart",
-            notes: splitNotes(pick(info?.middleNotes, info?.middleNotesAr)).map((n) => toSimpleText(n) ?? n),
-            tint: "bg-orange-50",
-          },
-          {
-            key: "base",
-            label: isAr ? "القاعدة" : "Base",
-            notes: splitNotes(pick(info?.baseNotes, info?.baseNotesAr)).map((n) => toSimpleText(n) ?? n),
-            tint: "bg-stone-100",
-          },
-        ].filter((l) => l.notes.length > 0);
-        const story = pick(info?.about, info?.aboutAr);
-        const tagline = pick(info?.tagline, info?.taglineAr);
-        const badges = info?.badges ?? [];
-        if (layers.length === 0 && !story && !tagline) return null;
-        return (
-          <section
-            dir={isAr ? "rtl" : "ltr"}
-            className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-gray-100'>
-            <div
-              className={cn(
-                "grid gap-8",
-                layers.length > 0 && (story || tagline) ? "md:grid-cols-2" : "grid-cols-1",
-              )}>
-              {layers.length > 0 && (
-                <div>
-                  <h2 className='text-lg font-semibold text-gray-900 mb-4'>
-                    {isAr ? "كيف تكون رائحته" : "How it smells"}
-                  </h2>
-                  <div className='space-y-2'>
-                    {layers.map((layer) => (
-                      <div
-                        key={layer.key}
-                        className={cn("rounded-lg px-4 py-3", layer.tint)}>
-                        <p className='text-[10px] uppercase tracking-[0.18em] text-gray-500'>
-                          {layer.label}
-                        </p>
-                        <div className='mt-1.5 flex flex-wrap gap-1.5'>
-                          {layer.notes.map((note) => (
-                            <span
-                              key={note}
-                              className='rounded-full bg-white/80 border border-gray-200 px-2.5 py-0.5 text-xs text-gray-800'>
-                              {note}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {(story || tagline) && (
-                <div>
-                  <h2 className='text-lg font-semibold text-gray-900 mb-4'>
-                    {isAr ? "القصة" : "The story"}
-                  </h2>
-                  {tagline && (
-                    <p className='text-sm font-medium text-gray-900 mb-2'>
-                      {isAr ? "هذا العطر: " : "This perfume is: "}
-                      {tagline}
-                    </p>
-                  )}
-                  <p className='text-sm leading-relaxed text-gray-700 whitespace-pre-line'>
-                    {story}
-                  </p>
-                  {badges.length > 0 && (
-                    <div className='flex flex-wrap gap-2 pt-3'>
-                      {badges.map((badge) => (
-                        <span
-                          key={badge}
-                          className='text-xs font-semibold px-2 py-1 rounded-full bg-white border border-gray-200 text-gray-800'>
-                          {badge}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
-        );
-      })()}
-
-      {/* ═══════════════════════════════════════════════
-          STICKY ADD TO CART BAR
-          Appears once the main Add to Cart button scrolls out of view.
-          ═══════════════════════════════════════════════ */}
-      {product.available && (
-        <div
-          className={cn(
-            "fixed bottom-15 lg:bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] transition-transform duration-300",
-            showStickyCart ? "translate-y-0" : "translate-y-full",
-          )}>
-          <div className='max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3'>
-            <img
-              src={images[selectedImage]?.url || product.imageUrl || ""}
-              alt={product.name}
-              className='hidden sm:block w-10 h-10 object-cover rounded-sm flex-shrink-0'
-            />
-            <div className='min-w-0 flex-1'>
-              <p className='hidden sm:block text-xs font-medium text-gray-900 truncate'>
-                {product.name}
-              </p>
-              <div className='flex items-center gap-2'>
-                <p className='text-xs sm:text-xs font-semibold sm:font-normal text-gray-900 sm:text-gray-600 whitespace-nowrap'>
-                  {displayPrice.toFixed(2)} {STORE_CURRENCY}
-                </p>
-                {cartQtyForProduct > 0 && (
-                  <span className='hidden sm:inline text-[10px] text-emerald-600 font-medium'>
-                    {isAr ? `${cartQtyForProduct} في السلة` : `${cartQtyForProduct} in cart`}
-                  </span>
+                {product.available && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    className='min-h-[52px] w-full whitespace-nowrap rounded-2xl border-[1.5px] border-[#1c1917] bg-white px-2.5 text-[12.5px] font-bold uppercase tracking-[0.05em] text-[#1c1917] shadow-none hover:bg-white'
+                    style={DISPLAY}
+                    onClick={handleBuyNow}
+                    disabled={!allVariantsSelected}
+                    data-buy-now='true'>
+                    {t("buy_now")}
+                  </Button>
                 )}
               </div>
             </div>
-            <Button
-              size='sm'
-              variant='outline'
-              className='border-gray-900 text-gray-900 hover:bg-gray-50 rounded-md px-2.5 sm:px-4 text-xs font-medium shrink-0 gap-0 sm:gap-1.5'
-              onClick={handleAddToCart}
-              disabled={!allVariantsSelected}
-              aria-label={t("add_to_cart")}>
-              <ShoppingCart className='w-3.5 h-3.5' />
-              <span className='hidden sm:inline'>{t("add_to_cart")}</span>
-            </Button>
-            <Button
-              size='sm'
-              className='bg-black hover:bg-gray-900 text-white rounded-md px-2.5 sm:px-4 text-xs font-semibold shrink-0 whitespace-nowrap'
-              onClick={handleBuyNow}
-              disabled={!allVariantsSelected}>
-              {t("buy_now")}
-            </Button>
+
+            {pageContent?.trustNotes && pageContent.trustNotes.length > 0 && (
+              <ul
+                aria-label={isAr ? "جدير بالمعرفة" : "Good to know"}
+                className='mt-3 flex flex-wrap justify-center gap-x-3.5 gap-y-1.5 p-0 text-[12.5px] text-[#44403c]'>
+                {pageContent.trustNotes.map((note, idx) => {
+                  const text = isAr ? note.textAr || note.text : note.text;
+                  const Icon = assureIcon(note.text);
+                  return (
+                    <li key={idx} className='inline-flex list-none items-center gap-[5px]'>
+                      <Icon className='h-4 w-4 text-[#0a7f55]' />
+                      {text}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {/* Share */}
+            <div className='mt-3 flex items-center justify-center gap-2'>
+              <button
+                type='button'
+                onClick={() => setShowShareMenu(!showShareMenu)}
+                className='inline-flex min-h-9 items-center gap-1.5 text-[12.5px] text-[#6b645f] underline underline-offset-[3px]'
+                aria-label={t("product.share")}>
+                <Share2 className='h-3.5 w-3.5' />
+                {t("product.share")}
+              </button>
+              {showShareMenu && (
+                <>
+                  <a
+                    href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='flex h-8 w-8 items-center justify-center rounded-full border border-[#ecebe6] bg-white'
+                    aria-label='Share on Facebook'>
+                    <Facebook className='h-3.5 w-3.5' />
+                  </a>
+                  <a
+                    href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}&text=${encodeURIComponent(product.name)}`}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='flex h-8 w-8 items-center justify-center rounded-full border border-[#ecebe6] bg-white'
+                    aria-label='Share on Twitter'>
+                    <Twitter className='h-3.5 w-3.5' />
+                  </a>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(product.name + " " + (typeof window !== "undefined" ? window.location.href : ""))}`}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='flex h-8 w-8 items-center justify-center rounded-full border border-[#ecebe6] bg-white'
+                    aria-label='Share on WhatsApp'>
+                    <svg className='h-3.5 w-3.5' viewBox='0 0 24 24' fill='currentColor'>
+                      <path d='M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z' />
+                    </svg>
+                  </a>
+                  <button
+                    type='button'
+                    onClick={() => {
+                      if (typeof navigator !== "undefined")
+                        navigator.clipboard.writeText(window.location.href);
+                    }}
+                    className='flex h-8 w-8 items-center justify-center rounded-full border border-[#ecebe6] bg-white'
+                    aria-label='Copy link'>
+                    <LinkIcon className='h-3.5 w-3.5' />
+                  </button>
+                </>
+              )}
+            </div>
           </div>
+        </div>
+      </section>
+
+      <div className='mx-auto max-w-[1180px] px-4 lg:px-6'>
+        {/* ── How it smells + the story ── */}
+        {(layers.length > 0 || story || tagline) && (
+          <div
+            dir={isAr ? "rtl" : "ltr"}
+            className={cn(
+              layers.length > 0 && (story || tagline) && "lg:grid lg:grid-cols-2 lg:gap-10",
+            )}>
+            {layers.length > 0 && (
+              <section className='mt-7' aria-labelledby='pdp-notes'>
+                <h2 id='pdp-notes' className={h2} style={DISPLAY}>
+                  {isAr ? "كيف تكون رائحته" : "How it smells"}
+                </h2>
+                <div className='grid gap-2'>
+                  {layers.map((layer) => (
+                    <div
+                      key={layer.key}
+                      className={cn("mx-auto w-full rounded-[18px] px-4 py-3.5", layer.bg)}>
+                      <small
+                        className='block text-center text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#44403c]'
+                        style={DISPLAY}>
+                        {layer.label}
+                      </small>
+                      <p className='mt-1 text-center text-[14.5px] font-medium leading-[1.4]'>
+                        {noteLine(layer.notes, isAr)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {(story || tagline) && (
+              <section className='mt-7' aria-labelledby='pdp-story'>
+                <h2 id='pdp-story' className={h2} style={DISPLAY}>
+                  {isAr ? "القصة" : "The story"}
+                </h2>
+                {tagline && (
+                  <p className='mb-2 text-sm font-medium'>
+                    {isAr ? "هذا العطر: " : "This perfume is: "}
+                    {tagline}
+                  </p>
+                )}
+                <div className='max-w-[68ch] text-[14.5px] leading-[1.65] text-[#44403c]'>
+                  <ColoredDescription text={story} className='whitespace-pre-line' />
+                  {product.longDescription && <ExpandableText text={product.longDescription} />}
+                </div>
+                {badges.length > 0 && (
+                  <div className='flex flex-wrap gap-2 pt-3'>
+                    {badges.map((badge) => (
+                      <span
+                        key={badge}
+                        className='rounded-full border border-[#ecebe6] bg-white px-2.5 py-1 text-xs font-semibold'>
+                        {badge}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* ── Details tabs ── */}
+        <section className='mt-7' aria-labelledby='pdp-details'>
+          <h2 id='pdp-details' className={h2} style={DISPLAY}>
+            {isAr ? "التفاصيل" : "Details"}
+          </h2>
+          <Tabs defaultValue='shipping'>
+            <TabsList className='-mx-4 mb-3 flex h-auto w-auto justify-start gap-1.5 overflow-x-auto rounded-none bg-transparent px-4 py-0 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden'>
+              <TabsTrigger value='shipping' className={tabTrigger}>
+                {isAr ? "الشحن" : "Shipping"}
+              </TabsTrigger>
+              <TabsTrigger value='returns' className={tabTrigger}>
+                {isAr ? "الإرجاع" : "Returns"}
+              </TabsTrigger>
+              {ingredients && (
+                <TabsTrigger value='ingredients' className={tabTrigger}>
+                  {isAr ? "المكونات" : "Ingredients"}
+                </TabsTrigger>
+              )}
+              <TabsTrigger value='layering' className={tabTrigger}>
+                {isAr ? "التنسيق" : "Layering"}
+              </TabsTrigger>
+              {product.specifications && product.specifications.length > 0 && (
+                <TabsTrigger value='specs' className={tabTrigger}>
+                  {isAr ? "المواصفات" : "Specifications"}
+                </TabsTrigger>
+              )}
+            </TabsList>
+            <TabsContent value='shipping' className={tabPanel}>
+              <p className='whitespace-pre-line'>
+                {isAr
+                  ? pageContent?.shippingTextAr || pageContent?.shippingText || "شحن مجاني عند طلب قطعتين أو أكثر."
+                  : pageContent?.shippingText || "Free shipping with 2+ items."}
+              </p>
+            </TabsContent>
+            <TabsContent value='returns' className={tabPanel}>
+              <p className='whitespace-pre-line'>
+                {isAr
+                  ? pageContent?.returnsTextAr || pageContent?.returnsText || "استبدال مجاني لجميع الطلبات."
+                  : pageContent?.returnsText || "Free exchanges for all orders."}
+              </p>
+            </TabsContent>
+            {ingredients && (
+              <TabsContent value='ingredients' className={tabPanel}>
+                <p className='whitespace-pre-line'>{ingredients}</p>
+              </TabsContent>
+            )}
+            <TabsContent value='layering' className={tabPanel}>
+              {mergedCategoryProducts.length > 0 ? (
+                <>
+                  <p>
+                    {carouselTitle ||
+                      (isAr
+                        ? "ادمج عطرين لتحصل على عطر ثالث. جرّب مع أحد هذه:"
+                        : "Layer two scents to create a third. Try it with one of these:")}
+                  </p>
+                  <ul className='mt-3.5 grid gap-2.5 p-0'>
+                    {mergedCategoryProducts
+                      .filter((p) => p.id !== product.id)
+                      .map((p) => (
+                        <li key={p.id} className='flex list-none items-center gap-3'>
+                          <img
+                            src={resolveImageUrl(p)}
+                            alt=''
+                            className='h-[60px] w-[60px] flex-none rounded-xl bg-[#f3f2ee] object-cover'
+                            loading='lazy'
+                          />
+                          <span className='min-w-0 flex-1 leading-[1.3]'>
+                            <b className='block truncate text-sm font-semibold text-[#1c1917]'>
+                              {p.name}
+                            </b>
+                            <span className='mt-0.5 block text-[13px] font-semibold tabular-nums text-[#1c1917]'>
+                              {formatMoney(STORE_CURRENCY, unitPrice(p))}
+                            </span>
+                          </span>
+                          <button
+                            type='button'
+                            onClick={() => addLayerProduct(p)}
+                            aria-label={`Add ${p.name} to cart`}
+                            className='min-h-11 flex-none rounded-xl border-[1.5px] border-[#1c1917] bg-white px-4 text-[13px] font-semibold'>
+                            {isAr ? "أضف" : "Add"}
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                </>
+              ) : (
+                <p>
+                  {isAr
+                    ? "ابقوا معنا لمعرفة تركيبات التنسيق التي نوصي بها.."
+                    : "Stay tuned for our recommended layering combination.."}
+                </p>
+              )}
+            </TabsContent>
+            {product.specifications && product.specifications.length > 0 && (
+              <TabsContent value='specs' className={tabPanel}>
+                {product.specifications.map((spec, idx) => (
+                  <div
+                    key={idx}
+                    className='flex items-baseline justify-between gap-3 border-b border-[#ecebe6] py-1.5 last:border-0'>
+                    <span className='text-sm text-[#6b645f]'>{spec.label}</span>
+                    <span className='text-sm font-semibold text-[#1c1917]'>{spec.value}</span>
+                  </div>
+                ))}
+              </TabsContent>
+            )}
+          </Tabs>
+        </section>
+
+        {/* ── Questions ── */}
+        <section className='mt-7' aria-labelledby='pdp-questions'>
+          <h2 id='pdp-questions' className={h2} style={DISPLAY}>
+            {isAr ? "أسئلة" : "Questions"}
+          </h2>
+          <Accordion
+            type='single'
+            collapsible
+            className='rounded-[18px] border border-[#ecebe6] bg-white px-4 py-0.5'>
+            {faqs.map((faq, idx) => (
+              <AccordionItem
+                key={idx}
+                value={`faq-${idx}`}
+                className='border-b border-[#ecebe6] last:border-b-0'>
+                <AccordionTrigger className='py-[15px] text-[14.5px] font-semibold leading-[1.35] hover:no-underline'>
+                  {isAr ? faq.questionAr || faq.question : faq.question}
+                </AccordionTrigger>
+                <AccordionContent>
+                  <p className='max-w-[68ch] whitespace-pre-line pb-[15px] text-sm text-[#44403c]'>
+                    {isAr ? faq.answerAr || faq.answer : faq.answer}
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </section>
+
+        {/* ── Reviews ── */}
+        <ProductReviewsSection productId={product.id} />
+      </div>
+
+      {/* ── Sticky buy bar: appears once the main Add to cart scrolls away ── */}
+      {product.available && (
+        <div
+          aria-hidden={!showStickyCart}
+          className={cn(
+            "fixed inset-x-0 bottom-[calc(59px+env(safe-area-inset-bottom))] z-[29] flex items-center gap-2.5 border-t border-[#ecebe6] bg-white px-3 py-2 shadow-[0_-8px_24px_-12px_rgba(28,25,23,0.25)] transition-all duration-200 lg:bottom-0 lg:px-[max(24px,calc((100vw-1132px)/2))] lg:py-2.5",
+            showStickyCart
+              ? "visible translate-y-0 opacity-100"
+              : "invisible translate-y-3 opacity-0",
+          )}>
+          <span className='min-w-0 flex-1 leading-tight'>
+            <b className='block truncate text-[13.5px]'>
+              {product.name}
+              {quantity > 1 ? ` × ${quantity}` : ""}
+            </b>
+            <small className='block truncate text-[12.5px] tabular-nums text-[#44403c]'>
+              {formatMoney(STORE_CURRENCY, displayPrice * quantity)}
+            </small>
+          </span>
+          <Button
+            type='button'
+            tabIndex={showStickyCart ? 0 : -1}
+            className='min-h-[46px] flex-none rounded-[14px] bg-[#1c1917] px-4 text-[12.5px] font-bold uppercase tracking-[0.05em] text-white shadow-none hover:bg-black'
+            style={DISPLAY}
+            onClick={handleAddToCart}
+            disabled={!allVariantsSelected}>
+            {t("add_to_cart")}
+          </Button>
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════
-          REVIEWS SECTION
-          ═══════════════════════════════════════════════ */}
-      <ProductReviewsSection productId={product.id} />
-
-      {/* ═══════════════════════════════════════════════
-          BOTTOM SECTION — "Products you may like" Carousel
-          Full-width, separate section
-          ═══════════════════════════════════════════════ */}
+      {/* ── You may also like ── */}
       {bottomCarouselProducts.length > 0 && (
         <BottomProductsCarousel
           products={bottomCarouselProducts}
@@ -1297,34 +1192,29 @@ function ProductReviewsSection({ productId }: { productId: string }) {
   };
 
   return (
-    <div id='product-reviews-section' className='max-w-screen-xl mx-auto px-4 sm:px-6 py-12 border-t border-gray-100'>
+    <section id='product-reviews-section' className='mt-7'>
       {/* Header */}
-      <div className='flex items-center justify-between mb-8'>
+      <div className='mb-3'>
         <div>
-          <h2 className='text-xl font-medium text-gray-900'>
-            {isAr ? "التقييمات" : "Reviews"}
+          <h2
+            className='text-[19px] font-bold leading-[1.2] tracking-[-0.02em]'
+            style={{ fontFamily: "var(--font-heading, 'Poppins', sans-serif)" }}>
+            {isAr ? "ماذا يقول عملاء SYNT" : "What SYNT customers say"}
           </h2>
-          <div className='flex items-center gap-2 mt-1'>
-            <MinimalStarRating rating={avgRating} />
-            <span className='text-sm text-gray-500'>
-              {avgRating.toFixed(1)} ({totalReviews})
-            </span>
-          </div>
+          {totalReviews > 0 && (
+            <div className='mt-1 flex items-center gap-2'>
+              <MinimalStarRating rating={avgRating} />
+              <span className='text-[13px] text-[#6b645f]'>
+                {avgRating.toFixed(1)} ({totalReviews})
+              </span>
+            </div>
+          )}
         </div>
-        <Button
-          variant='outline'
-          size='sm'
-          className='rounded-none border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white transition-colors'
-          onClick={() => setShowForm(!showForm)}>
-          {showForm
-            ? (isAr ? "إلغاء" : "Cancel")
-            : (isAr ? "أضف تقييم" : "Write a Review")}
-        </Button>
       </div>
 
       {/* Form */}
       {showForm && (
-        <form onSubmit={handleSubmit} className='mb-10 space-y-4 max-w-lg'>
+        <form onSubmit={handleSubmit} className='mb-6 max-w-lg space-y-4 rounded-[18px] border border-[#ecebe6] bg-white p-4'>
           <div>
             <label className='block text-sm text-gray-700 mb-1'>
               {isAr ? "الاسم" : "Your Name"}
@@ -1334,7 +1224,7 @@ function ProductReviewsSection({ productId }: { productId: string }) {
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
               maxLength={50}
-              className='w-full px-3 py-2 text-sm border border-gray-200 outline-none focus:border-gray-900 transition-colors'
+              className='w-full rounded-xl border border-[#e2e0da] bg-[#faf9f7] px-3 py-2 text-base outline-none transition-colors focus:border-gray-900'
               placeholder={isAr ? "أدخل اسمك" : "Enter your name"}
             />
           </div>
@@ -1371,7 +1261,7 @@ function ProductReviewsSection({ productId }: { productId: string }) {
               onChange={(e) => setFormComment(e.target.value)}
               maxLength={500}
               rows={3}
-              className='w-full px-3 py-2 text-sm border border-gray-200 outline-none focus:border-gray-900 transition-colors resize-none'
+              className='w-full resize-none rounded-xl border border-[#e2e0da] bg-[#faf9f7] px-3 py-2 text-base outline-none transition-colors focus:border-gray-900'
               placeholder={isAr ? "شاركنا رأيك..." : "Share your thoughts..."}
             />
           </div>
@@ -1416,7 +1306,7 @@ function ProductReviewsSection({ productId }: { productId: string }) {
           <Button
             type='submit'
             disabled={submitting || uploadingImage}
-            className='bg-gray-900 hover:bg-gray-800 text-white rounded-none px-8 py-2'>
+            className='rounded-2xl bg-[#1c1917] px-8 py-2 text-white hover:bg-black'>
             {submitting
               ? (isAr ? "جاري الإرسال..." : "Submitting...")
               : (isAr ? "إرسال التقييم" : "Submit Review")}
@@ -1424,39 +1314,62 @@ function ProductReviewsSection({ productId }: { productId: string }) {
         </form>
       )}
 
-      {/* Review list */}
+      {/* Review list: one slow loop (printed twice, the track slides by half its width) */}
       {reviews.length === 0 ? (
-        <p className='text-sm text-gray-400'>
+        <p className='text-sm text-[#6b645f]'>
           {isAr ? "لا توجد تقييمات بعد. كن أول من يقيّم!" : "No reviews yet. Be the first to review!"}
         </p>
       ) : (
-        <div className='space-y-6'>
-          {reviews.map((review) => (
-            <div key={review.id} className='border-b border-gray-100 pb-5'>
-              <div className='flex items-center justify-between mb-1'>
-                <span className='text-sm font-medium text-gray-900'>{review.userName}</span>
-                <span className='text-xs text-gray-400'>
-                  {new Date(review.createdAt).toLocaleDateString(isAr ? "ar-EG" : "en-US", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </span>
-              </div>
-              <MinimalStarRating rating={review.rating} />
-              <p className='text-sm text-gray-600 mt-2 leading-relaxed'>{review.comment}</p>
-              {review.imageUrl && (
-                <img
-                  src={review.imageUrl}
-                  alt=''
-                  className='mt-3 w-20 h-20 object-cover border border-gray-100'
-                />
-              )}
-            </div>
-          ))}
+        <div
+          className={cn(
+            "-mx-4 overflow-hidden pb-1.5 pt-0.5 lg:mx-0",
+            reviews.length >= 3 &&
+              "[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]",
+          )}>
+          <div
+            className={cn(
+              "flex w-max",
+              reviews.length >= 3
+                ? "animate-[pb-mq_48s_linear_infinite] hover:[animation-play-state:paused] motion-reduce:animate-none"
+                : "px-4 lg:px-0",
+            )}>
+            {(reviews.length >= 3 ? [...reviews, ...reviews] : reviews).map((review, i) => (
+              <figure
+                key={`${review.id}-${i}`}
+                aria-hidden={i >= reviews.length ? true : undefined}
+                className='me-3 flex w-[270px] flex-none flex-col gap-3 rounded-[18px] border border-[#ecebe6] bg-white p-4 lg:me-4 lg:w-80'>
+                <MinimalStarRating rating={review.rating} />
+                <p className='text-[14.5px] leading-[1.6]'>{review.comment}</p>
+                {review.imageUrl && (
+                  <img
+                    src={review.imageUrl}
+                    alt=''
+                    className='h-20 w-20 rounded-xl object-cover'
+                  />
+                )}
+                <figcaption className='mt-auto flex items-center gap-2 text-[13px] font-semibold text-[#44403c]'>
+                  <i className='flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[#e7f6ee] text-xs font-bold not-italic text-[#075c3e]'>
+                    {review.userName.trim().charAt(0).toUpperCase()}
+                  </i>
+                  {review.userName}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
       )}
-    </div>
+      <div className='mt-3 flex justify-center'>
+        <Button
+          variant='outline'
+          size='sm'
+          className='min-h-11 rounded-full border-[1.5px] border-[#1c1917] bg-white px-4 text-[13px] font-semibold text-[#1c1917] shadow-none hover:bg-[#1c1917] hover:text-white'
+          onClick={() => setShowForm(!showForm)}>
+          {showForm
+            ? (isAr ? "إلغاء" : "Cancel")
+            : (isAr ? "أضف تقييم" : "Write a Review")}
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -1889,6 +1802,12 @@ function ExpandableText({ text }: { text: string }) {
  * match the Ingredients line. Left untouched for non-Latin text (e.g. Arabic),
  * where casing doesn't apply.
  */
+/** "Pear, Lavender, Mint" -> "Pear, lavender, mint": one sentence per layer, first letter capital. */
+function noteLine(notes: string[], isAr: boolean): string {
+  const line = notes.join(isAr ? "، " : ", ");
+  return /[A-Za-z]/.test(line) ? line.charAt(0) + line.slice(1).toLowerCase() : line;
+}
+
 function toSimpleText(value: string | undefined): string | undefined {
   if (!value) return value;
   const trimmed = value.trim();
@@ -1923,9 +1842,11 @@ const COLOR_REGEX = /\[color:(#[0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/color\]/g;
 function ColoredDescription({
   text,
   className,
+  inline = false,
 }: {
   text: string;
   className?: string;
+  inline?: boolean;
 }) {
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
@@ -1953,7 +1874,11 @@ function ColoredDescription({
     parts.push(text.slice(lastIndex));
   }
 
-  return <p className={className}>{parts}</p>;
+  return inline ? (
+    <span className={className}>{parts}</span>
+  ) : (
+    <p className={className}>{parts}</p>
+  );
 }
 
 /* ═══════════════════════════════════════════════════════════════════
