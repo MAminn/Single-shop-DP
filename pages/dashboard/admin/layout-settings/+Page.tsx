@@ -12,6 +12,7 @@ import {
 import { Input } from "#root/components/ui/input";
 import { Label } from "#root/components/ui/label";
 import { Switch } from "#root/components/ui/switch";
+import { Checkbox } from "#root/components/ui/checkbox";
 import { Textarea } from "#root/components/ui/textarea";
 import { Separator } from "#root/components/ui/separator";
 import {
@@ -107,6 +108,38 @@ export default function LayoutSettingsPage() {
       }
     }).catch(() => {});
   }, []);
+
+  const [allProducts, setAllProducts] = useState<
+    { id: string; name: string; stock: number }[]
+  >([]);
+
+  useEffect(() => {
+    trpc.product.search
+      .query({ limit: 100, includeOutOfStock: true })
+      .then((res) => {
+        if (res.success && res.result) {
+          setAllProducts(
+            res.result.items.map((p) => ({
+              id: p.id,
+              name: p.name,
+              stock: p.stock,
+            })),
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const toggleCartSuggestion = (id: string) =>
+    setSettings((prev) => {
+      const current = prev.cartSuggestionIds ?? [];
+      return {
+        ...prev,
+        cartSuggestionIds: current.includes(id)
+          ? current.filter((x) => x !== id)
+          : [...current, id],
+      };
+    });
 
   useEffect(() => {
     setHasUnsavedChanges(
@@ -1541,6 +1574,55 @@ export default function LayoutSettingsPage() {
           </Card>
         </div>
       )}
+
+      {/* Cart suggestions: which products the cart's "add another" chips offer */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Cart suggestions</CardTitle>
+        </CardHeader>
+        <CardContent className='space-y-3'>
+          <p className='text-sm text-muted-foreground'>
+            Tick the products that should appear as quick-add chips in the
+            cart, in the order you tick them. Leave everything unticked to let
+            the shop choose automatically. Out-of-stock products and products
+            already in the cart are never shown.
+          </p>
+          <div className='grid gap-1 sm:grid-cols-2'>
+            {allProducts.map((p) => {
+              const order = (settings.cartSuggestionIds ?? []).indexOf(p.id);
+              return (
+                <label
+                  key={p.id}
+                  className='flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm'>
+                  <Checkbox
+                    checked={order >= 0}
+                    onCheckedChange={() => toggleCartSuggestion(p.id)}
+                  />
+                  <span className='flex-1 truncate'>{p.name}</span>
+                  {p.stock <= 0 && (
+                    <span className='text-xs text-muted-foreground'>
+                      out of stock
+                    </span>
+                  )}
+                  {order >= 0 && (
+                    <span className='text-xs font-semibold'>#{order + 1}</span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+          {(settings.cartSuggestionIds ?? []).length > 0 && (
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() =>
+                setSettings((prev) => ({ ...prev, cartSuggestionIds: [] }))
+              }>
+              Clear (back to automatic)
+            </Button>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Bottom action bar */}
       <div className='flex items-center justify-between pt-4'>

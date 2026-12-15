@@ -66,6 +66,7 @@ function mergeWithDefaults(stored: Partial<LayoutSettings>): LayoutSettings {
     faviconUrl: stored.faviconUrl ?? DEFAULT_LAYOUT_SETTINGS.faviconUrl,
     shareImageUrl: stored.shareImageUrl ?? DEFAULT_LAYOUT_SETTINGS.shareImageUrl,
     translationOverrides: stored.translationOverrides ?? DEFAULT_LAYOUT_SETTINGS.translationOverrides,
+    cartSuggestionIds: stored.cartSuggestionIds ?? DEFAULT_LAYOUT_SETTINGS.cartSuggestionIds,
     header: {
       ...DEFAULT_LAYOUT_SETTINGS.header,
       ...stored.header,

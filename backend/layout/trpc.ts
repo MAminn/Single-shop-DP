@@ -60,6 +60,7 @@ const LayoutSettingsSchema = z.object({
   siteTitle: z.string().optional(),
   faviconUrl: z.string().optional(),
   shareImageUrl: z.string().optional(),
+  cartSuggestionIds: z.array(z.string().uuid()).max(50).optional(),
   translationOverrides: z.object({
     en: z.record(z.string(), z.string()).optional(),
     ar: z.record(z.string(), z.string()).optional(),

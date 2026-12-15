@@ -147,6 +147,11 @@ export interface LayoutSettings {
   /** Dedicated social-share preview image (og:image / Twitter card). Should be a 1200x630 banner — never reuse the header logo for this. */
   shareImageUrl?: string;
   translationOverrides?: TranslationOverrides;
+  /**
+   * Product IDs offered as the "add another" quick-add chips in the cart,
+   * in display order. Empty/unset = automatic (first in-stock products).
+   */
+  cartSuggestionIds?: string[];
 }
 
 // ─── Defaults ───────────────────────────────────────────────────────────────
@@ -156,6 +161,7 @@ export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = {
   faviconUrl: "",
   shareImageUrl: "",
   translationOverrides: { en: {}, ar: {} },
+  cartSuggestionIds: [],
   header: {
     logoUrl: "",
     logoSize: { ...DEFAULT_LOGO_SIZE },
