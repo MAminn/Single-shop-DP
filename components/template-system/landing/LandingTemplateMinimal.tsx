@@ -4,6 +4,7 @@ import { Link } from "#root/components/utils/Link";
 import { Button } from "#root/components/ui/button";
 import { HeroCarousel } from "#root/components/ui/hero-carousel";
 import type { HeroSlide } from "#root/components/ui/hero-carousel";
+import { NicheSection } from "#root/components/template-system/minimal/NicheSection";
 import { MinimalProductCarousel } from "#root/components/template-system/minimal/MinimalProductCarousel";
 import { QuickViewDialog } from "#root/components/template-system/minimal/QuickViewDialog";
 import { TestimonialsSection } from "#root/components/template-system/shared/TestimonialsSection";
@@ -272,6 +273,8 @@ export function LandingTemplateMinimal({
     categoryName: p.categoryName ?? undefined,
     available: p.available,
     categories: p.categories,
+    inspiredBy: p.inspiredBy,
+    notesLine: p.notesLine,
   }));
 
   // Convert discountedProducts to MinimalProduct[]
@@ -456,7 +459,7 @@ export function LandingTemplateMinimal({
           NICHE PERFUMES — hand-picked products with title + subtitle
           ═══════════════════════════════════════════════ */}
       {content.nicheProducts?.enabled === true && nicheMinimal.length > 0 && (
-        <MinimalProductCarousel
+        <NicheSection
           products={nicheMinimal}
           title={
             locale === "ar" && content.nicheProducts.titleAr
@@ -468,14 +471,7 @@ export function LandingTemplateMinimal({
               ? content.nicheProducts.subtitleAr
               : content.nicheProducts.subtitle) || undefined
           }
-          viewAllHref={`${content.nicheProducts.viewAllLink || "/shop"}${(content.nicheProducts.viewAllLink || "/shop").includes("?") ? "&" : "?"}section=niche`}
-          viewAllText={
-            locale === "ar" && content.nicheProducts.viewAllTextAr
-              ? content.nicheProducts.viewAllTextAr
-              : content.nicheProducts.viewAllText
-          }
-          className='bg-white'
-          onQuickView={setQuickViewProduct}
+          eyebrow={locale === "ar" ? "عطور النيش" : "Niche Perfumes"}
         />
       )}
 

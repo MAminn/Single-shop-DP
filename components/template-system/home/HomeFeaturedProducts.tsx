@@ -20,6 +20,10 @@ export interface FeaturedProduct {
   categoryName?: string | null;
   available: boolean;
   categories?: { id: string; name: string }[];
+  /** "Imperial Valley by Gissah" — may carry [color:#hex] tags */
+  inspiredBy?: string | null;
+  /** Pre-formatted "Davana · Italian bergamot" line for cards */
+  notesLine?: string | null;
 }
 
 export interface HomeFeaturedProductsProps {

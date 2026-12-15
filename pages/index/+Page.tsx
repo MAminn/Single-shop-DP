@@ -9,6 +9,7 @@ import type { CategoryStripItem } from "#root/components/shop/CategoryStrip";
 import { orderByIds } from "#root/shared/homepage/order-by-ids";
 import type { NewArrivalProduct } from "#root/components/shop/NewArrivals";
 import { useData } from "vike-react/useData";
+import { formatNotesLine } from "#root/components/template-system/minimal/nicheHelpers";
 import type { Data } from "./+data";
 
 export { Page };
@@ -324,6 +325,8 @@ function Page() {
           categoryName: item.categoryName || "",
           categories: item.categories,
           available: item.stock > 0,
+          inspiredBy: item.inspiredBy ?? null,
+          notesLine: formatNotesLine(item.fragranceInfo),
         }));
         setNicheProducts(orderByIds(mapped, ids));
       } catch (err) {

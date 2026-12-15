@@ -142,6 +142,8 @@ export const searchProducts = (input: z.infer<typeof searchProductsSchema>) =>
             categoryId: product.categoryId,
             categoryName: category.name,
             sortOrder: product.sortOrder,
+            inspiredBy: product.inspiredBy,
+            fragranceInfo: product.fragranceInfo,
           })
           .from(product)
           .leftJoin(file, eq(product.imageId, file.id))
