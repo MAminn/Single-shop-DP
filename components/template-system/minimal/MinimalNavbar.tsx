@@ -26,6 +26,8 @@ import {
   DropdownMenuTrigger,
 } from "#root/components/ui/dropdown-menu";
 import { canViewDashboard } from "#root/shared/auth/roles";
+import { orderNavCategories } from "#root/components/template-system/shared/orderNavCategories";
+import { usePageContext } from "vike-react/usePageContext";
 
 /**
  * Minimal Navbar — clean design inspired by matchperfumes.com.
@@ -40,6 +42,12 @@ export function MinimalNavbar() {
   const { t, locale, toggleLocale, dir } = useMinimalI18n();
 
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const { urlOriginal } = usePageContext();
+  // Close the mobile menu whenever the route changes, so it can never be left
+  // open over the new page even if a tap's own click handler did not fire.
+  useEffect(() => {
+    setIsSheetOpen(false);
+  }, [urlOriginal]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -373,7 +381,7 @@ export function MinimalNavbar() {
                 if (link.isDropdown && link.categoryIds.length > 0) {
                   // Desktop: hover dropdown listing the categories.
                   // (Mobile menu still renders these flattened — see below.)
-                  const dropdownCats = categories.filter((c) => link.categoryIds.includes(c.id));
+                  const dropdownCats = orderNavCategories(categories, link.categoryIds);
                   if (dropdownCats.length === 0) return null;
                   return (
                     <div key={link.id} className='relative group'>
@@ -531,13 +539,20 @@ export function MinimalNavbar() {
                       </div>
 
                       {/* Mobile nav links */}
-                      <div className='flex-1 px-5 pt-6'>
+                      <div
+                        className='flex-1 px-5 pt-6'
+                        onClickCapture={(e) => {
+                          // Any tap on a link inside the menu closes it.
+                          if ((e.target as HTMLElement).closest("a[href]")) {
+                            handleCloseSheet();
+                          }
+                        }}>
                         <div className='flex flex-col gap-4'>
                           {links.map((link) => {
                             if (link.isDropdown && link.categoryIds.length > 0) {
                               // Flattened: each category renders as its own
                               // top-level link instead of an accordion.
-                              const dropdownCats = categories.filter((c) => link.categoryIds.includes(c.id));
+                              const dropdownCats = orderNavCategories(categories, link.categoryIds);
                               if (dropdownCats.length === 0) return null;
                               return dropdownCats.map((cat) => (
                                 <Link
