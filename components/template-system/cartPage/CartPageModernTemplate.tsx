@@ -192,10 +192,10 @@ export function CartPageModernTemplate({
   return (
     <>
     <div className='min-h-screen bg-[#f5f3ef] pb-24 sm:pb-0'>
-      <div className='max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12'>
+      <div className='max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-12'>
 
         {/* ── Page heading ───────────────────────────────── */}
-        <h1 className='text-3xl sm:text-4xl font-extrabold uppercase tracking-tight mb-5'>
+        <h1 className='text-[22px] leading-[1.1] sm:text-4xl font-extrabold uppercase tracking-tight mb-3.5 sm:mb-5'>
           {t("cart.title") || "Shopping Cart"}
           <BottleCountPill count={cartQuantity} />
         </h1>
@@ -216,10 +216,10 @@ export function CartPageModernTemplate({
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className={`rounded-2xl border bg-white p-4 transition-opacity ${(item.freeQuantity ?? 0) > 0 ? "border-emerald-200 bg-emerald-50/40" : "border-stone-200"} ${isUpdating ? "opacity-50 pointer-events-none" : ""}`}>
+                  className={`rounded-[18px] sm:rounded-2xl border bg-white p-3 sm:p-4 transition-opacity ${(item.freeQuantity ?? 0) > 0 ? "border-emerald-200 bg-emerald-50/40" : "border-stone-200"} ${isUpdating ? "opacity-50 pointer-events-none" : ""}`}>
                   {/* Mobile */}
-                  <div className='flex gap-4 sm:hidden'>
-                    <div className='w-20 h-20 shrink-0 bg-muted rounded-lg overflow-hidden border'>
+                  <div className='flex gap-3 sm:hidden'>
+                    <div className='w-[72px] h-[72px] shrink-0 bg-muted rounded-[14px] overflow-hidden border'>
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
@@ -235,7 +235,7 @@ export function CartPageModernTemplate({
                     <div className='flex-1 min-w-0'>
                       <div className='flex items-start justify-between gap-2'>
                         <div className='min-w-0'>
-                          <p className='font-semibold text-sm leading-snug'>
+                          <p className='font-semibold text-[15px] leading-snug'>
                             {item.name}
                           </p>
                           {item.variant && (
@@ -663,32 +663,29 @@ export function CartPageModernTemplate({
       </div>
     </div>
 
-    {/* ── Mobile sticky checkout bar ─────────────────────────────────────── */}
-    <div className='sm:hidden fixed bottom-15 inset-x-0 z-40 bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.10)]'>
-      <AppliedOffersSavings
-        appliedOffers={appliedOffers}
-        promoDiscount={totals.discount ?? 0}
+    {/* ── Mobile sticky checkout bar: floating card, one caption + the button ── */}
+    <div className='sm:hidden fixed bottom-15 inset-x-2.5 z-40 rounded-[22px] border border-[#ecebe6] bg-white p-2 shadow-[0_16px_36px_-10px_rgba(28,25,23,0.35)]'>
+      {(hasFreeShipping || savedAmount > 0) && (
+        <p className='mb-1.5 text-center text-xs text-stone-700'>
+          {hasFreeShipping && 'Free shipping'}
+          {hasFreeShipping && savedAmount > 0 && ' · '}
+          {savedAmount > 0 && (
+            <>
+              You save{' '}
+              <em className='font-semibold not-italic text-emerald-700'>
+                {formatMoney(currency, savedAmount)}
+              </em>
+            </>
+          )}
+        </p>
+      )}
+      <CheckoutPill
+        label={t("cart.checkout") || "Checkout"}
+        total={totals.grandTotal}
         currency={currency}
-        variant='sticky-banner'
+        onClick={onProceedToCheckout}
+        disabled={isUpdating || items.length === 0}
       />
-      <div className='px-4 py-3'>
-        <div className='flex items-center justify-between mb-2.5'>
-          <span className='text-xs text-muted-foreground uppercase tracking-widest font-semibold'>Total</span>
-          <div className='text-right'>
-            {totalSavings > 0 && (
-              <p className='text-[10px] text-emerald-600 font-medium'>Saving {formatMoney(currency, totalSavings)}</p>
-            )}
-            <p className='text-base font-extrabold'>{formatMoney(currency, totals.grandTotal)}</p>
-          </div>
-        </div>
-        <CheckoutPill
-          label={t("cart.checkout") || "Checkout"}
-          total={totals.grandTotal}
-          currency={currency}
-          onClick={onProceedToCheckout}
-          disabled={isUpdating || items.length === 0}
-        />
-      </div>
     </div>
     </>
   );

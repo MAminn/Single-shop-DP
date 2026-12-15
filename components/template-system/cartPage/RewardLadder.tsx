@@ -43,7 +43,7 @@ function Track({ ladder }: { ladder: Ladder }) {
   return (
     // Line sits 15px down so it lines up with the headline's first row; the
     // right margin leaves room for the last label to stay inside the card.
-    <div className="relative mb-8 me-9 ms-2 mt-[15px]">
+    <div className="relative mb-[30px] me-9 ms-2.5 mt-5 sm:mb-8 sm:ms-2 sm:mt-[15px]">
       <div className="h-[3px] w-full -translate-y-[1.5px] rounded-full bg-white/15">
         <div
           className="h-full rounded-full"
@@ -63,7 +63,7 @@ function Track({ ladder }: { ladder: Ladder }) {
             style={{ left: `${((i + 1) / n) * 100}%` }}>
             <span
               className={cn(
-                "flex h-[22px] w-[22px] -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-bold",
+                "flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[10px] font-bold sm:h-[22px] sm:w-[22px] sm:text-[11px]",
                 step.unlocked
                   ? "text-[#0f1412]"
                   : isNext
@@ -78,14 +78,18 @@ function Track({ ladder }: { ladder: Ladder }) {
                     : undefined
               }>
               {step.unlocked ? (
-                <Check className="h-3 w-3" strokeWidth={3.5} />
+                <Check className="h-2.5 w-2.5 sm:h-3 sm:w-3" strokeWidth={3.5} />
               ) : step.unit === "quantity" ? (
                 step.threshold
               ) : (
                 <Icon className="h-3 w-3" />
               )}
             </span>
-            <span className="-mt-0.5 whitespace-nowrap text-[12px] font-semibold text-white">
+            <span
+              className={cn(
+                "-mt-0.5 whitespace-nowrap text-[10px] font-medium sm:text-[12px] sm:font-semibold sm:text-white",
+                step.unlocked || isNext ? "text-white" : "text-[#a8a29e]",
+              )}>
               {step.rewardLabel}
             </span>
           </div>
@@ -140,21 +144,21 @@ export function RewardLadder({
 
   return (
     <div
-      className="mb-6 overflow-hidden rounded-2xl px-5 py-4 text-white sm:px-6"
+      className="mb-4 overflow-hidden rounded-[22px] px-4 pb-3.5 pt-4 text-white sm:mb-6 sm:rounded-2xl sm:px-6 sm:py-4"
       style={{
         background:
           "radial-gradient(90% 160% at 100% 0%, rgba(79,227,193,0.12) 0%, rgba(79,227,193,0) 60%), linear-gradient(120deg,#1c1a18 0%,#201f1d 55%,#2a2d2a 100%)",
       }}>
-      <div className="grid items-start gap-x-8 gap-y-3 md:grid-cols-[minmax(170px,auto)_1fr]">
+      <div className="grid items-start gap-x-8 gap-y-1 sm:gap-y-3 md:grid-cols-[minmax(170px,auto)_1fr]">
         <div>
           {next ? (
             <>
-              <p className="text-xl font-extrabold leading-tight sm:text-2xl">
+              <p className="text-[15px] font-bold leading-tight sm:text-2xl sm:font-extrabold">
                 {remainingText(next.step, next.remaining, currency)}{" "}
                 <span className="me-1.5 ms-0.5 font-normal">→</span>
                 <span style={{ color: TEAL }}>{next.step.rewardLabel}</span>
               </p>
-              <p className="mt-0.5 text-[12px] text-white/55">{next.step.name}</p>
+              <p className="mt-0.5 hidden text-[12px] text-white/55 sm:block">{next.step.name}</p>
             </>
           ) : (
             <p className="text-lg font-extrabold leading-tight" style={{ color: TEAL }}>

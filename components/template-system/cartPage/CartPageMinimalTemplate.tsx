@@ -531,12 +531,6 @@ export function CartPageMinimalTemplate({
 
       {/* ── Mobile sticky checkout bar ─────────────────────────────────────── */}
       <div className="sm:hidden fixed inset-x-0 z-40 border-t border-gray-100 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
-        <AppliedOffersSavings
-          appliedOffers={appliedOffers}
-          promoDiscount={totals.discount ?? 0}
-          currency={currency}
-          variant="sticky-banner"
-        />
         <div className="px-4 py-3">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[12px] text-gray-500 uppercase tracking-wide">Total</span>

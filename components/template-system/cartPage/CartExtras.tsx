@@ -102,12 +102,12 @@ export function CheckoutPill({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex w-full items-center justify-between rounded-2xl bg-[#1b1917] py-3 pl-6 pr-3 text-white transition-opacity disabled:opacity-50 ${className}`}>
-      <span className="text-[15px] font-extrabold uppercase tracking-wide">
+      className={`flex w-full items-center justify-between min-h-[54px] rounded-[15px] bg-[#1b1917] py-2 pl-[18px] pr-[9px] text-white sm:rounded-2xl sm:py-3 sm:pl-6 sm:pr-3 transition-opacity disabled:opacity-50 ${className}`}>
+      <span className="text-[13px] font-extrabold uppercase tracking-wide sm:text-[15px]">
         {label}
       </span>
-      <span className="flex items-center gap-4">
-        <span className="border-l border-white/20 pl-4 text-[14px] font-bold">
+      <span className="flex items-center gap-2.5 sm:gap-4">
+        <span className="border-l border-white/25 pl-3 text-[15px] font-bold sm:border-white/20 sm:pl-4 sm:text-[14px]">
           {formatMoney(currency, total)}
         </span>
         <span
