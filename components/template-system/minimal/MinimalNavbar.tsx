@@ -377,7 +377,7 @@ export function MinimalNavbar() {
             </div>
 
             {/* ── Center / Right: Navigation Links (desktop) ── */}
-            <div className='hidden lg:flex items-center gap-1'>
+            <div dir={dir} className='hidden lg:flex items-center gap-1'>
               {links.map((link) => {
                 if (link.isDropdown && link.categoryIds.length > 0) {
                   // Desktop: hover dropdown listing the categories.
