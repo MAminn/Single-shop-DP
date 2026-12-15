@@ -471,12 +471,12 @@ export function CartPageModernTemplate({
 
           {/* ── Order Summary ──────────────────────────────── */}
           <div className='mt-8 lg:mt-0 lg:sticky lg:top-6 lg:self-start'>
-            <div className='rounded-2xl border border-stone-200 bg-white p-6 space-y-4 shadow-sm'>
-              <h2 className='font-extrabold text-base uppercase tracking-widest'>
+            <div className='rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 space-y-3 sm:space-y-4 shadow-sm'>
+              <h2 className='font-extrabold text-[13px] sm:text-base uppercase tracking-widest'>
                 {t("cart.order_summary") || "Order Summary"}
               </h2>
 
-              <div className='space-y-3 text-sm'>
+              <div className='space-y-2.5 sm:space-y-3 text-[13px] sm:text-sm'>
                 {/* Starts from the regular price, then the sale reduction */}
                 {base.saleDiscount > 0 ? (
                   <>
@@ -651,7 +651,7 @@ export function CartPageModernTemplate({
               </div>
 
               {/* Total */}
-              <div className='border-t pt-4 flex justify-between items-baseline gap-3 font-extrabold text-lg'>
+              <div className='border-t pt-4 flex justify-between items-baseline gap-3 font-extrabold text-[15px] sm:text-lg'>
                 <span className='uppercase tracking-wide'>
                   {t("cart.total") || "Total"}
                 </span>

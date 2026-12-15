@@ -48,7 +48,7 @@ const METHODS = ["Cash on delivery", "Visa", "Mastercard", "Meeza", "Apple Pay"]
 export function PaymentBadges() {
   return (
     <div className="mt-4 text-center">
-      <p className="text-[13px] text-stone-600">Cash on delivery or pay online</p>
+      <p className="text-[12px] sm:text-[13px] text-stone-600">Cash on delivery or pay online</p>
       <ul className="mt-2 flex flex-wrap justify-center gap-1.5">
         {METHODS.map((m) => (
           <li
@@ -72,7 +72,7 @@ export function SavingBox({
 }) {
   if (amount <= 0.001) return null;
   return (
-    <div className="mt-3 flex items-center justify-between rounded-lg bg-emerald-50 px-4 py-2.5 text-[14px]">
+    <div className="mt-3 flex items-center justify-between rounded-lg bg-emerald-50 px-3.5 py-2 text-[12.5px] sm:px-4 sm:py-2.5 sm:text-[14px]">
       <span className="font-medium text-emerald-700">You are saving</span>
       <span className="font-semibold text-emerald-700">
         {formatMoney(currency, amount)}
