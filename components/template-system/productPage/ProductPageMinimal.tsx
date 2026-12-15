@@ -494,9 +494,9 @@ export function ProductPageMinimal({
     }
   };
   const tabTrigger =
-    "min-h-11 flex-none rounded-full border-[1.5px] border-[#dcd9d2] bg-white px-4 text-[13.5px] font-semibold text-[#1c1917] shadow-none data-[state=active]:border-[#1c1917] data-[state=active]:bg-[#1c1917] data-[state=active]:text-white data-[state=active]:shadow-none";
+    "min-h-11 flex-none rounded-full border-[1.5px] border-[#dcd9d2] bg-white px-4 text-[12.5px] sm:text-[13.5px] font-semibold text-[#1c1917] shadow-none data-[state=active]:border-[#1c1917] data-[state=active]:bg-[#1c1917] data-[state=active]:text-white data-[state=active]:shadow-none";
   const tabPanel =
-    "mt-0 rounded-[18px] border border-[#ecebe6] bg-white p-4 text-[14.5px] leading-[1.6] text-[#44403c]";
+    "mt-0 rounded-[18px] border border-[#ecebe6] bg-white p-4 text-[13px] sm:text-[14.5px] leading-[1.6] text-[#44403c]";
   const assureIcon = (text: string) => {
     const l = text.toLowerCase();
     if (/cash|دفع|كاش/.test(l)) return Banknote;
@@ -504,7 +504,7 @@ export function ProductPageMinimal({
     if (/ship|deliver|شحن|توصيل/.test(l)) return Truck;
     return Check;
   };
-  const h2 = "mb-3 text-[19px] font-bold leading-[1.2] tracking-[-0.02em]";
+  const h2 = "mb-3 text-[17px] sm:text-[19px] font-bold leading-[1.2] tracking-[-0.02em]";
 
   return (
     <div
@@ -566,7 +566,7 @@ export function ProductPageMinimal({
                     wishlisted ? t("removed_from_wishlist") : t("added_to_wishlist")
                   }
                   className={cn(
-                    "absolute end-4 top-2.5 z-[2] flex h-[46px] w-[46px] items-center justify-center rounded-full border bg-white",
+                    "absolute end-4 top-2.5 z-[2] flex h-10 w-10 sm:h-[46px] sm:w-[46px] items-center justify-center rounded-full border bg-white",
                     wishlisted
                       ? "border-[#f3c9cf] text-[#c0182d]"
                       : "border-[#ecebe6] text-[#1c1917]",
@@ -610,12 +610,12 @@ export function ProductPageMinimal({
               </p>
             )}
             <h1
-              className='mt-1.5 text-[28px] font-extrabold uppercase leading-[1.05] tracking-[-0.02em] lg:text-[40px]'
+              className='mt-1.5 text-[24px] sm:text-[28px] font-extrabold uppercase leading-[1.05] tracking-[-0.02em] lg:text-[40px]'
               style={DISPLAY}>
               {product.name}
             </h1>
             {insp && (
-              <p className='mt-1.5 text-[14.5px] text-[#44403c]'>
+              <p className='mt-1.5 text-[13px] sm:text-[14.5px] text-[#44403c]'>
                 {isAr ? "مستوحى من" : "Inspired by"}{" "}
                 <ColoredDescription
                   inline
@@ -635,7 +635,7 @@ export function ProductPageMinimal({
               </button>
             )}
             <p className='mt-2.5 flex items-baseline gap-2.5 tabular-nums'>
-              <b className='text-[22px]'>
+              <b className='text-[19px] sm:text-[22px]'>
                 {formatMoney(STORE_CURRENCY, displayPrice)}
               </b>
               {hasDiscount && (
@@ -673,7 +673,7 @@ export function ProductPageMinimal({
                       style={DISPLAY}>
                       {box.label}
                     </small>
-                    <b className='mt-[3px] block text-[14.5px] font-semibold leading-[1.3]'>
+                    <b className='mt-[3px] block text-[13px] sm:text-[14.5px] font-semibold leading-[1.3]'>
                       {box.value}
                     </b>
                   </li>
@@ -696,7 +696,7 @@ export function ProductPageMinimal({
               )}
               {product.available && (
                 <div className='flex items-center justify-between gap-3'>
-                  <span className='text-[13.5px] font-semibold'>
+                  <span className='text-[12.5px] sm:text-[13.5px] font-semibold'>
                     {isAr ? "الكمية" : "Quantity"}
                   </span>
                   <div
@@ -706,7 +706,7 @@ export function ProductPageMinimal({
                       type='button'
                       onClick={decrementQty}
                       disabled={quantity <= 1}
-                      className='h-[46px] w-[46px] flex-none rounded-full bg-white text-xl leading-none disabled:opacity-35'
+                      className='h-10 w-10 sm:h-[46px] sm:w-[46px] flex-none rounded-full bg-white text-xl leading-none disabled:opacity-35'
                       aria-label='Decrease quantity'>
                       −
                     </button>
@@ -717,7 +717,7 @@ export function ProductPageMinimal({
                       type='button'
                       onClick={incrementQty}
                       disabled={quantity >= maxQty}
-                      className='h-[46px] w-[46px] flex-none rounded-full bg-white text-xl leading-none disabled:opacity-35'
+                      className='h-10 w-10 sm:h-[46px] sm:w-[46px] flex-none rounded-full bg-white text-xl leading-none disabled:opacity-35'
                       aria-label='Increase quantity'>
                       +
                     </button>
@@ -725,7 +725,7 @@ export function ProductPageMinimal({
                 </div>
               )}
               {product.available && quantity === 1 && nudge && (
-                <p className='mt-3 text-[13.5px] leading-[1.4] text-[#44403c]'>
+                <p className='mt-3 text-[12.5px] sm:text-[13.5px] leading-[1.4] text-[#44403c]'>
                   {nudge}
                 </p>
               )}
@@ -733,7 +733,7 @@ export function ProductPageMinimal({
                 <Button
                   ref={addToCartBtnRef}
                   type='button'
-                  className='flex min-h-[52px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#1c1917] px-2.5 text-[12.5px] font-bold uppercase tracking-[0.05em] text-white shadow-none hover:bg-black'
+                  className='flex min-h-12 sm:min-h-[52px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#1c1917] px-2.5 text-[12px] sm:text-[12.5px] font-bold uppercase tracking-[0.05em] text-white shadow-none hover:bg-black'
                   style={DISPLAY}
                   onClick={handleAddToCart}
                   disabled={!product.available || !allVariantsSelected}
@@ -745,7 +745,7 @@ export function ProductPageMinimal({
                   <Button
                     type='button'
                     variant='outline'
-                    className='min-h-[52px] w-full whitespace-nowrap rounded-2xl border-[1.5px] border-[#1c1917] bg-white px-2.5 text-[12.5px] font-bold uppercase tracking-[0.05em] text-[#1c1917] shadow-none hover:bg-white'
+                    className='min-h-12 sm:min-h-[52px] w-full whitespace-nowrap rounded-2xl border-[1.5px] border-[#1c1917] bg-white px-2.5 text-[12px] sm:text-[12.5px] font-bold uppercase tracking-[0.05em] text-[#1c1917] shadow-none hover:bg-white'
                     style={DISPLAY}
                     onClick={handleBuyNow}
                     disabled={!allVariantsSelected}
@@ -759,7 +759,7 @@ export function ProductPageMinimal({
             {pageContent?.trustNotes && pageContent.trustNotes.length > 0 && (
               <ul
                 aria-label={isAr ? "جدير بالمعرفة" : "Good to know"}
-                className='mt-3 flex flex-wrap justify-center gap-x-3.5 gap-y-1.5 p-0 text-[12.5px] text-[#44403c]'>
+                className='mt-3 flex flex-wrap justify-center gap-x-3.5 gap-y-1.5 p-0 text-[12px] sm:text-[12.5px] text-[#44403c]'>
                 {pageContent.trustNotes.map((note, idx) => {
                   const text = isAr ? note.textAr || note.text : note.text;
                   const Icon = assureIcon(note.text);
@@ -851,7 +851,7 @@ export function ProductPageMinimal({
                         style={DISPLAY}>
                         {layer.label}
                       </small>
-                      <p className='mt-1 text-center text-[14.5px] font-medium leading-[1.4]'>
+                      <p className='mt-1 text-center text-[13px] sm:text-[14.5px] font-medium leading-[1.4]'>
                         {noteLine(layer.notes, isAr)}
                       </p>
                     </div>
@@ -870,7 +870,7 @@ export function ProductPageMinimal({
                     {tagline}
                   </p>
                 )}
-                <div className='max-w-[68ch] text-[14.5px] leading-[1.65] text-[#44403c]'>
+                <div className='max-w-[68ch] text-[13px] sm:text-[14.5px] leading-[1.65] text-[#44403c]'>
                   <ColoredDescription text={story} className='whitespace-pre-line' />
                   {product.longDescription && <ExpandableText text={product.longDescription} />}
                 </div>
@@ -989,8 +989,8 @@ export function ProductPageMinimal({
                   <div
                     key={idx}
                     className='flex items-baseline justify-between gap-3 border-b border-[#ecebe6] py-1.5 last:border-0'>
-                    <span className='text-sm text-[#6b645f]'>{spec.label}</span>
-                    <span className='text-sm font-semibold text-[#1c1917]'>{spec.value}</span>
+                    <span className='text-[13px] sm:text-sm text-[#6b645f]'>{spec.label}</span>
+                    <span className='text-[13px] sm:text-sm font-semibold text-[#1c1917]'>{spec.value}</span>
                   </div>
                 ))}
               </TabsContent>
@@ -1012,11 +1012,11 @@ export function ProductPageMinimal({
                 key={idx}
                 value={`faq-${idx}`}
                 className='border-b border-[#ecebe6] last:border-b-0'>
-                <AccordionTrigger className='py-[15px] text-[14.5px] font-semibold leading-[1.35] hover:no-underline'>
+                <AccordionTrigger className='py-[15px] text-[13px] sm:text-[14.5px] font-semibold leading-[1.35] hover:no-underline'>
                   {isAr ? faq.questionAr || faq.question : faq.question}
                 </AccordionTrigger>
                 <AccordionContent>
-                  <p className='max-w-[68ch] whitespace-pre-line pb-[15px] text-sm text-[#44403c]'>
+                  <p className='max-w-[68ch] whitespace-pre-line pb-[15px] text-[13px] sm:text-sm text-[#44403c]'>
                     {isAr ? faq.answerAr || faq.answer : faq.answer}
                   </p>
                 </AccordionContent>
@@ -1040,7 +1040,7 @@ export function ProductPageMinimal({
               : "invisible translate-y-3 opacity-0",
           )}>
           <span className='min-w-0 flex-1 leading-tight'>
-            <b className='block truncate text-[13.5px]'>
+            <b className='block truncate text-[12.5px] sm:text-[13.5px]'>
               {product.name}
               {quantity > 1 ? ` × ${quantity}` : ""}
             </b>
@@ -1051,7 +1051,7 @@ export function ProductPageMinimal({
           <Button
             type='button'
             tabIndex={showStickyCart ? 0 : -1}
-            className='min-h-[46px] flex-none rounded-[14px] bg-[#1c1917] px-4 text-[12.5px] font-bold uppercase tracking-[0.05em] text-white shadow-none hover:bg-black'
+            className='min-h-[46px] flex-none rounded-[14px] bg-[#1c1917] px-4 text-[12px] sm:text-[12.5px] font-bold uppercase tracking-[0.05em] text-white shadow-none hover:bg-black'
             style={DISPLAY}
             onClick={handleAddToCart}
             disabled={!allVariantsSelected}>
@@ -1197,7 +1197,7 @@ function ProductReviewsSection({ productId }: { productId: string }) {
       <div className='mb-3'>
         <div>
           <h2
-            className='text-[19px] font-bold leading-[1.2] tracking-[-0.02em]'
+            className='text-[17px] sm:text-[19px] font-bold leading-[1.2] tracking-[-0.02em]'
             style={{ fontFamily: "var(--font-heading, 'Poppins', sans-serif)" }}>
             {isAr ? "ماذا يقول عملاء SYNT" : "What SYNT customers say"}
           </h2>
@@ -1339,7 +1339,7 @@ function ProductReviewsSection({ productId }: { productId: string }) {
                 aria-hidden={i >= reviews.length ? true : undefined}
                 className='me-3 flex w-[270px] flex-none flex-col gap-3 rounded-[18px] border border-[#ecebe6] bg-white p-4 lg:me-4 lg:w-80'>
                 <MinimalStarRating rating={review.rating} />
-                <p className='text-[14.5px] leading-[1.6]'>{review.comment}</p>
+                <p className='text-[13px] sm:text-[14.5px] leading-[1.6]'>{review.comment}</p>
                 {review.imageUrl && (
                   <img
                     src={review.imageUrl}
