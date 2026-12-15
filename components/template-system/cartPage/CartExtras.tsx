@@ -119,3 +119,42 @@ export function CheckoutPill({
     </button>
   );
 }
+
+interface SummaryItem {
+  price: number;
+  originalPrice?: number | null;
+  quantity: number;
+}
+
+export interface SummaryBase {
+  /** Sum of regular (pre-sale) prices. */
+  regularTotal: number;
+  /** Money taken off by sale prices alone (before offers/promo). */
+  saleDiscount: number;
+  /** "3 × 800" when every bottle has the same regular price, else null. */
+  regularDetail: string | null;
+  /** "150 off each" when every bottle has the same sale discount, else null. */
+  saleDetail: string | null;
+}
+
+/** What the order summary opens with: the regular price, then the sale reduction. */
+export function summaryBase(items: SummaryItem[], currency: string): SummaryBase {
+  const unit = (i: SummaryItem) => i.originalPrice ?? i.price;
+  const qty = items.reduce((s, i) => s + i.quantity, 0);
+  const regularTotal = items.reduce((s, i) => s + unit(i) * i.quantity, 0);
+  const sold = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const regulars = new Set(items.map(unit));
+  const offs = new Set(items.map((i) => unit(i) - i.price));
+  const oneRegular = regulars.size === 1 ? [...regulars][0]! : null;
+  const oneOff = offs.size === 1 ? [...offs][0]! : null;
+  return {
+    regularTotal,
+    saleDiscount: Math.max(0, regularTotal - sold),
+    regularDetail:
+      oneRegular !== null ? `${qty} × ${formatMoney(currency, oneRegular).replace(`${currency} `, "")}` : null,
+    saleDetail:
+      oneOff !== null && oneOff > 0
+        ? `${formatMoney(currency, oneOff).replace(`${currency} `, "")} off each`
+        : null,
+  };
+}

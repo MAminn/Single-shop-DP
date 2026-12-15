@@ -11,6 +11,7 @@ import {
   FreeItemTag,
   PaymentBadges,
   SavingBox,
+  summaryBase,
   formatMoney,
   freeItemOfferName,
 } from "./CartExtras";
@@ -178,6 +179,7 @@ export function CartPageModernTemplate({
   const cartSubtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
   const cartQuantity = items.reduce((s, i) => s + i.quantity, 0);
   const appliedOffers = totals.appliedOffers ?? [];
+  const base = summaryBase(items, currency);
   const hasFreeShipping = appliedOffers.some((o) => o.freeShipping);
   const freeOfferName = freeItemOfferName(appliedOffers);
   const originalTotal = items.reduce(
@@ -475,18 +477,45 @@ export function CartPageModernTemplate({
               </h2>
 
               <div className='space-y-3 text-sm'>
-                {/* Subtotal */}
-                <div className='flex justify-between items-baseline'>
-                  <span>
-                    {t("cart.subtotal") || "Subtotal"}{" "}
-                    <span className='text-sm text-muted-foreground'>
-                      ({cartQuantity} {cartQuantity === 1 ? "bottle" : "bottles"})
+                {/* Starts from the regular price, then the sale reduction */}
+                {base.saleDiscount > 0 ? (
+                  <>
+                    <div className='flex justify-between items-baseline'>
+                      <span>
+                        Regular price{" "}
+                        <span className='text-sm text-muted-foreground'>
+                          ({base.regularDetail ?? `${cartQuantity} ${cartQuantity === 1 ? "bottle" : "bottles"}`})
+                        </span>
+                      </span>
+                      <span className='font-semibold'>
+                        {formatMoney(currency, base.regularTotal)}
+                      </span>
+                    </div>
+                    <div className='flex justify-between items-baseline text-emerald-700'>
+                      <span>
+                        Sale
+                        {base.saleDetail && (
+                          <span className='text-sm text-muted-foreground'> ({base.saleDetail})</span>
+                        )}
+                      </span>
+                      <span className='font-semibold'>
+                        −{formatMoney(currency, base.saleDiscount)}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className='flex justify-between items-baseline'>
+                    <span>
+                      {t("cart.subtotal") || "Subtotal"}{" "}
+                      <span className='text-sm text-muted-foreground'>
+                        ({cartQuantity} {cartQuantity === 1 ? "bottle" : "bottles"})
+                      </span>
                     </span>
-                  </span>
-                  <span className='font-semibold'>
-                    {formatMoney(currency, totals.subtotal)}
-                  </span>
-                </div>
+                    <span className='font-semibold'>
+                      {formatMoney(currency, totals.subtotal)}
+                    </span>
+                  </div>
+                )}
 
                 {/* Promo code discount */}
                 {totals.discount !== undefined && totals.discount > 0 && (
