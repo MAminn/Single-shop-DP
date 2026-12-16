@@ -106,11 +106,6 @@ function NicheCard({ product }: { product: MinimalProduct }) {
             </b>
           </p>
         )}
-        {product.notesLine && (
-          <p className="text-[12.5px] leading-[1.35] text-[#44403c]">
-            {product.notesLine}
-          </p>
-        )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-[9px]">
           <div className="flex min-w-0 flex-col leading-[1.15] tabular-nums">
             <b className="whitespace-nowrap text-[15px]">

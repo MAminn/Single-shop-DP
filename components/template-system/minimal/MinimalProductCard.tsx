@@ -35,7 +35,6 @@ export interface MinimalProduct {
   isNew?: boolean;
   tag?: string;
   inspiredBy?: string | null;
-  notesLine?: string | null;
 }
 
 interface MinimalProductCardProps {

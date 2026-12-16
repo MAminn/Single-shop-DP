@@ -274,7 +274,6 @@ export function LandingTemplateMinimal({
     available: p.available,
     categories: p.categories,
     inspiredBy: p.inspiredBy,
-    notesLine: p.notesLine,
   }));
 
   // Convert discountedProducts to MinimalProduct[]

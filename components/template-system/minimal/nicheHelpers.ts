@@ -1,4 +1,4 @@
-/** Helpers for the Niche Perfumes section (inspired-by line, brand chips, notes). */
+/** Helpers for the Niche Perfumes section (inspired-by line, brand chips, headline). */
 
 const COLOR_TAGS = /\[color:#[0-9a-fA-F]{3,8}\]|\[\/color\]/g;
 
@@ -31,20 +31,6 @@ export function nicheBrands(
     }
   }
   return out;
-}
-
-/** "Davana, Italian bergamot, Pink pepper" -> "Davana · Italian bergamot · Pink pepper" (first 3). */
-export function formatNotesLine(
-  info?: { topNotes?: string | null; middleNotes?: string | null; baseNotes?: string | null } | null,
-): string | null {
-  const raw = info?.topNotes || info?.middleNotes || info?.baseNotes;
-  if (!raw) return null;
-  const parts = raw
-    .split(/[,،·\n]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 3);
-  return parts.length ? parts.join(" · ") : null;
 }
 
 /** Splits "Rare houses. Same EGP 650." into ["Rare houses.", "Same EGP 650."] (second line is accented). */

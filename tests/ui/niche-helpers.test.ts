@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatNotesLine,
   inspirationBrand,
   nicheBrands,
   splitHeadline,
@@ -26,13 +25,6 @@ describe("niche helpers", () => {
         { inspiredBy: null },
       ]),
     ).toEqual(["Gissah", "Orto Parisi"]);
-  });
-  it("formats the notes line with up to three notes", () => {
-    expect(formatNotesLine({ topNotes: "Davana, Italian bergamot, Pink pepper, Rose" })).toBe(
-      "Davana · Italian bergamot · Pink pepper",
-    );
-    expect(formatNotesLine({ middleNotes: "Rose" })).toBe("Rose");
-    expect(formatNotesLine(null)).toBeNull();
   });
   it("splits the headline into two lines", () => {
     expect(splitHeadline("Rare houses. Same EGP 650.")).toEqual(["Rare houses.", "Same EGP 650."]);
