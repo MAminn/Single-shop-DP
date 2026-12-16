@@ -74,6 +74,7 @@ export function ComparisonSection({
             {brandLogoUrl ? (
               <img
                 src={brandLogoUrl}
+                loading='lazy'
                 alt={brandName}
                 className='h-6 w-auto object-contain'
               />

@@ -166,6 +166,7 @@ export function MinimalFooter() {
             {showLogo ? (
               <img
                 src={footer.logoUrl}
+                loading='lazy'
                 alt={logoText}
                 className='max-h-12 object-contain mb-4'
                 style={{
