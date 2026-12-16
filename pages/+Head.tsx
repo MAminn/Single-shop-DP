@@ -4,7 +4,14 @@ import { usePageContext } from "vike-react/usePageContext";
 import type { LayoutSettings } from "#root/shared/types/layout-settings";
 import { STORE_NAME, STORE_DESCRIPTION } from "#root/shared/config/branding";
 import { getPublicOrigin, toAbsoluteUrl } from "#root/shared/config/site-url";
-import { buildTypographyHeadCss } from "#root/shared/typography/build-head-css";
+import {
+  buildTypographyHeadCss,
+  criticalFontPreloads,
+} from "#root/shared/typography/build-head-css";
+import {
+  PRODUCT_MAIN_SIZES,
+  uploadSrcSet,
+} from "#root/shared/utils/image-sources";
 
 export default function HeadDefault() {
   const pageContext = usePageContext();
@@ -65,14 +72,6 @@ export default function HeadDefault() {
     }
   }, [layoutSettings?.siteTitle]);
 
-  // Font loading script to replace the onLoad attribute
-  useEffect(() => {
-    const fontLink = document.querySelector("link[data-font-preload]");
-    if (fontLink) {
-      fontLink.setAttribute("rel", "stylesheet");
-    }
-  }, []);
-
   return (
     <>
       {/* Basic favicon */}
@@ -129,13 +128,32 @@ export default function HeadDefault() {
         />
       )}
 
-      {/* Font display optimization with React-friendly approach */}
-      <link
-        data-font-preload
-        rel='preload'
-        href='https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'
-        as='style'
-      />
+      {/* Product page: fetch the main picture before the JavaScript runs */}
+      {pageContext.lcpImageUrl && (
+        <link
+          rel='preload'
+          as='image'
+          href={pageContext.lcpImageUrl}
+          imageSrcSet={uploadSrcSet(pageContext.lcpImageUrl)}
+          imageSizes={PRODUCT_MAIN_SIZES}
+          fetchPriority='high'
+        />
+      )}
+
+      {/* Only the heading and body fonts are preloaded */}
+      {criticalFontPreloads(
+        pageContext.typographySettings,
+        pageContext.customFonts,
+      ).map((font) => (
+        <link
+          key={font.href}
+          rel='preload'
+          as='font'
+          type={font.type}
+          href={font.href}
+          crossOrigin='anonymous'
+        />
+      ))}
 
       {/* Noir (Demo 5) fonts — usage stays scoped to html[data-noir-chrome] via --noir-font-* vars */}
       {/* Loaded non-blocking: a plain rel=stylesheet to another origin holds

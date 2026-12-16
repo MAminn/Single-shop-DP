@@ -32,6 +32,17 @@ import { envSyncApiPlugin } from "#root/backend/env-sync/api.js";
 import { bootstrapSuperadmin } from "#root/backend/auth/superadmin-bootstrap.js";
 import { startEmailAutomationWorker } from "#root/backend/email-automations/worker.js";
 import { startCodAutoConfirmWorker } from "#root/backend/orders/cod-auto-confirm/worker.js";
+import {
+  builtFileCacheControl,
+  IMMUTABLE,
+  ONE_DAY,
+  pageCacheControl,
+} from "#root/server/static-cache.js";
+import { registerImageResize } from "#root/server/image-resize.js";
+import {
+  getProductLcpImage,
+  productIdentifierFromUrl,
+} from "#root/backend/products/lcp-image.js";
 import { startBostaStatusPoller } from "#root/backend/orders/bosta/status-poller.js";
 import { emailUnsubscribeApiPlugin } from "#root/backend/email-subscription/api.js";
 
@@ -167,6 +178,14 @@ async function buildServer() {
       root: `${root}/dist/client`,
       decorateReply: false,
       wildcard: false,
+      // the plugin's own header would override setHeaders
+      cacheControl: false,
+      setHeaders: (res, filePath) => {
+        res.setHeader(
+          "Cache-Control",
+          builtFileCacheControl(filePath) ?? "public, max-age=0",
+        );
+      },
     });
 
     await instance.register(import("@fastify/static"), {
@@ -174,6 +193,10 @@ async function buildServer() {
       decorateReply: false,
       wildcard: false,
       prefix: "/assets",
+      cacheControl: false,
+      setHeaders: (res) => {
+        res.setHeader("Cache-Control", ONE_DAY);
+      },
     });
   } else {
     // Do not use Connect-style middleware
@@ -201,6 +224,7 @@ async function buildServer() {
     decorateReply: false,
     wildcard: false,
     prefix: "/uploads",
+    cacheControl: false,
     // helmet's default Cross-Origin-Resource-Policy: same-origin blocks any
     // cross-origin embedder from loading these files — but uploads (logos,
     // product photos, share images) are deliberately public assets meant to
@@ -210,6 +234,7 @@ async function buildServer() {
     // Same-origin CORP was silently breaking all three.
     setHeaders: (res) => {
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      res.setHeader("Cache-Control", IMMUTABLE);
     },
   });
 
@@ -260,8 +285,11 @@ async function buildServer() {
       ico: "image/x-icon",
     };
     const contentType = mimeTypes[ext || ""] || "application/octet-stream";
+    reply.header("Cache-Control", IMMUTABLE);
     return reply.type(contentType).send(stream);
   });
+
+  registerImageResize(instance, root);
 
   await instance.register(drizzleFastifyPlugin);
 
@@ -410,6 +438,11 @@ async function buildServer() {
       const localeMatch = cookieHeader.match(/(?:^|;\s*)minimal-locale=(en|ar)/);
       const ssrLocale = (localeMatch?.[1] as "en" | "ar") ?? "en";
 
+      const productIdentifier = productIdentifierFromUrl(request.raw.url || "");
+      const lcpImageUrl = productIdentifier
+        ? await getProductLcpImage(request.db, productIdentifier)
+        : null;
+
       const pageContextInit = {
         urlOriginal: request.raw.url || "",
         headersOriginal: request.headers,
@@ -422,6 +455,7 @@ async function buildServer() {
         typographySettings,
         customFonts,
         activeGA4PixelId,
+        lcpImageUrl,
       };
 
       let pageContext: Awaited<ReturnType<typeof renderPage>>;
@@ -444,6 +478,14 @@ async function buildServer() {
       for (const header of headers) {
         reply.raw.setHeader(header[0], header[1]);
       }
+      const cacheControl = pageCacheControl({
+        contentType: headers.find(
+          ([name]) => name.toLowerCase() === "content-type",
+        )?.[1],
+        statusCode,
+        signedIn: Boolean(request.clientSession),
+      });
+      if (cacheControl) reply.raw.setHeader("Cache-Control", cacheControl);
 
       reply.status(statusCode);
       httpResponse.pipe(reply.raw);

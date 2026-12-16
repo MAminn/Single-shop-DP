@@ -1,6 +1,10 @@
 import { useState, useMemo, useCallback, useRef } from "react";
 import { Eye, Heart, ShoppingBag } from "lucide-react";
 import { Link } from "#root/components/utils/Link";
+import {
+  PRODUCT_CARD_SIZES,
+  uploadSrcSet,
+} from "#root/shared/utils/image-sources";
 import { useCart } from "#root/lib/context/CartContext";
 import { useTracking } from "#root/frontend/contexts/TrackingContext";
 import { trackAddToCartEvent } from "#root/frontend/tracking/add-to-cart-event";
@@ -41,6 +45,9 @@ interface MinimalProductCardProps {
   product: MinimalProduct;
   onQuickView?: (product: MinimalProduct) => void;
   className?: string;
+  /** For cards that are on screen at first paint: don't lazy-load the picture. */
+  eager?: boolean;
+  highPriority?: boolean;
 }
 
 function resolveImageUrl(url?: string | null): string {
@@ -53,6 +60,8 @@ export function MinimalProductCard({
   product,
   onQuickView,
   className,
+  eager = false,
+  highPriority = false,
 }: MinimalProductCardProps) {
   const { addItem } = useCart();
   const { trackEvent } = useTracking();
@@ -140,13 +149,16 @@ export function MinimalProductCard({
         <Link href={productUrl} className='block w-full h-full'>
           <img
             ref={cardImageRef}
+            sizes={PRODUCT_CARD_SIZES}
+            srcSet={uploadSrcSet(displayImageUrl)}
             src={displayImageUrl}
             alt={product.name}
             className={cn(
               "w-full h-full object-cover transition-transform duration-500 group-hover:scale-105",
               !imageLoaded && "opacity-0",
             )}
-            loading='lazy'
+            loading={eager ? "eager" : "lazy"}
+            fetchPriority={highPriority ? "high" : undefined}
             onLoad={() => setImageLoaded(true)}
           />
         </Link>

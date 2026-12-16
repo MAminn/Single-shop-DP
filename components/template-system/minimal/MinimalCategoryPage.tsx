@@ -298,10 +298,13 @@ export function MinimalCategoryPage({
           ) : (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6">
-                {products.map((product) => (
+                {products.map((product, index) => (
                   <MinimalProductCard
                     key={product.id}
                     product={product}
+                    // the first row(s) are on screen as soon as they render
+                    eager={index < 4}
+                    highPriority={index === 0}
                     onQuickView={handleQuickView}
                   />
                 ))}

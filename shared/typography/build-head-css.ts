@@ -43,6 +43,40 @@ const CSS_FORMAT_KEYWORD: Record<CustomFontFileRow["format"], string> = {
   ttf: "truetype",
 };
 
+const FONT_MIME: Record<CustomFontFileRow["format"], string> = {
+  woff2: "font/woff2",
+  woff: "font/woff",
+  ttf: "font/ttf",
+};
+
+/**
+ * The font files worth preloading: the ones behind headings and body text.
+ * Everything else still loads when the page uses it (font-display: swap).
+ */
+export function criticalFontPreloads(
+  settings: TypographySettings | undefined,
+  fonts: CustomFontFileRow[] | undefined,
+): { href: string; type: string }[] {
+  const out = new Map<string, { href: string; type: string }>();
+  for (const role of ["heading", "body"] as const) {
+    const assignment = settings?.roles?.[role];
+    if (!assignment) continue;
+    // The last matching @font-face rule is the one the browser uses.
+    const match = (fonts ?? [])
+      .filter(
+        (f) =>
+          f.familyName === assignment.familyName &&
+          f.weight === assignment.weight &&
+          f.style === "normal",
+      )
+      .at(-1);
+    if (match) {
+      out.set(match.fileUrl, { href: match.fileUrl, type: FONT_MIME[match.format] });
+    }
+  }
+  return [...out.values()];
+}
+
 /**
  * Builds the `<style>` contents for admin-assigned typography: real
  * @font-face rules for every uploaded weight/style actually referenced by a

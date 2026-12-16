@@ -29,6 +29,8 @@ export default function ProductDetailPage() {
   const { addItem, items } = useCart();
   const { trackEvent } = useTracking();
   const hasTrackedView = useRef<string | null>(null);
+  // Only the newest load may write state (the visitor can switch products).
+  const latestLoad = useRef(0);
 
   const [productData, setProductData] = useState<ProductPageProduct | null>(
     null,
@@ -48,12 +50,19 @@ export default function ProductDetailPage() {
       return;
     }
 
+    const load = ++latestLoad.current;
+    const isStale = () => load !== latestLoad.current;
     setIsLoading(true);
     setError(null);
+    setRelatedProducts([]);
+    setCategoryGroups([]);
+    setAllProducts([]);
 
     try {
       // Fetch product details
       const productResponse = await trpc.product.getById.query({ productId });
+
+      if (isStale()) return;
 
       if (!productResponse.success) {
         setError(productResponse.error || "Failed to fetch product");
@@ -63,14 +72,59 @@ export default function ProductDetailPage() {
 
       const product = productResponse.result;
 
+      // Map product data to ProductPageProduct interface
+      const mappedProduct: ProductPageProduct = {
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        price: Number(product.price),
+        discountPrice: product.discountPrice
+          ? Number(product.discountPrice)
+          : null,
+        retailPrice: product.retailPrice
+          ? Number(product.retailPrice)
+          : null,
+        badgeText: product.badgeText ?? null,
+        badgeColor: product.badgeColor ?? null,
+        badgeTextColor: product.badgeTextColor ?? null,
+        stock: product.stock || 0,
+        description: product.description ?? "No description available.",
+        inspiredBy: product.inspiredBy || undefined,
+        imageUrl: product.images?.[0]?.url ?? undefined,
+        images: product.images ?? [],
+        categoryName: product.categoryName ?? null,
+        features: [],
+        specifications: [],
+        available: (product.stock || 0) > 0,
+        rating: 0,
+        reviewCount: 0,
+        variants: product.variants ?? [],
+        fragranceInfo: product.fragranceInfo ?? null,
+        bestLayeredWith: product.bestLayeredWith ?? [],
+      };
+
+      // Show the product now; reviews and carousels fill in below.
+      setProductData(mappedProduct);
+      setIsLoading(false);
+
       // Fetch reviews — use the resolved real product id, not the route
       // param, since that may be a slug and getReviews requires a UUID.
-      const reviewsResponse = await trpc.product.getReviews.query({
-        productId: product.id,
-      });
-      const reviewsData = reviewsResponse.success
+      // A failed reviews call must not replace the product with an error.
+      const reviewsResponse = await trpc.product.getReviews
+        .query({ productId: product.id })
+        .catch(() => null);
+      const reviewsData = reviewsResponse?.success
         ? reviewsResponse.result
         : null;
+
+      if (isStale()) return;
+      if (reviewsData) {
+        setProductData({
+          ...mappedProduct,
+          rating: reviewsData.averageRating || 0,
+          reviewCount: reviewsData.totalReviews || 0,
+        });
+      }
 
       // ── Helpers ──
       const mapViewToFeatured = (items: any[]): FeaturedProduct[] =>
@@ -171,49 +225,10 @@ export default function ProductDetailPage() {
       // ── Legacy: relatedProducts for non-minimal templates ──
       let mappedRelatedProducts = allProds.filter((p) => p.id !== product.id);
 
-      // Extract reviews and their statistics
-      const reviewStats = {
-        averageRating: reviewsData?.averageRating || 0,
-        totalReviews: reviewsData?.totalReviews || 0,
-      };
-
-      // Map product data to ProductPageProduct interface
-      const mappedProduct: ProductPageProduct = {
-        id: product.id,
-        slug: product.slug,
-        name: product.name,
-        price: Number(product.price),
-        discountPrice: product.discountPrice
-          ? Number(product.discountPrice)
-          : null,
-        retailPrice: product.retailPrice
-          ? Number(product.retailPrice)
-          : null,
-        badgeText: product.badgeText ?? null,
-        badgeColor: product.badgeColor ?? null,
-        badgeTextColor: product.badgeTextColor ?? null,
-        stock: product.stock || 0,
-        description: product.description ?? "No description available.",
-        inspiredBy: product.inspiredBy || undefined,
-        imageUrl: product.images?.[0]?.url ?? undefined,
-        images: product.images ?? [],
-        categoryName: product.categoryName ?? null,
-        features: [],
-        specifications: [],
-        available: (product.stock || 0) > 0,
-        rating: reviewStats.averageRating,
-        reviewCount: reviewStats.totalReviews,
-        variants: product.variants ?? [],
-        fragranceInfo: product.fragranceInfo ?? null,
-        bestLayeredWith: product.bestLayeredWith ?? [],
-      };
-
-      setProductData(mappedProduct);
+      if (isStale()) return;
       setRelatedProducts(mappedRelatedProducts);
       setCategoryGroups(groups);
       setAllProducts(allProds);
-      setIsLoading(false);
-      setError(null);
 
       // Fire product_viewed event once per product
       if (hasTrackedView.current !== productId) {
@@ -237,6 +252,7 @@ export default function ProductDetailPage() {
       }
     } catch (err) {
       console.error("Error fetching product data:", err);
+      if (isStale()) return;
       setError("Failed to load product data");
       setIsLoading(false);
     }

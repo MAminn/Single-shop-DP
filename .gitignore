@@ -1,3 +1,6 @@
+# Resized copies of uploads (server/image-resize.ts)
+.image-cache/
+
 # Logs
 logs
 *.log

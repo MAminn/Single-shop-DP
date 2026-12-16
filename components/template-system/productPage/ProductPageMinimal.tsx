@@ -1,5 +1,9 @@
 import type React from "react";
 import { useState, useRef, useCallback, useEffect } from "react";
+import {
+  PRODUCT_MAIN_SIZES,
+  uploadSrcSet,
+} from "#root/shared/utils/image-sources";
 import { VariantSelector } from "#root/components/shop/VariantSelector";
 import { Button } from "#root/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#root/components/ui/tabs";
@@ -536,7 +540,10 @@ export function ProductPageMinimal({
             <div className='relative -mx-4 h-[min(78vw,340px)] lg:mx-0 lg:h-auto lg:aspect-square lg:overflow-hidden lg:rounded-3xl lg:bg-[#ebe8e1]'>
               <img
                 ref={mainImageRef}
+                sizes={PRODUCT_MAIN_SIZES}
+                srcSet={uploadSrcSet(images[selectedImage]?.url || product.imageUrl)}
                 src={images[selectedImage]?.url || product.imageUrl}
+                fetchPriority='high'
                 alt={product.name}
                 className='block h-full w-full object-contain mix-blend-multiply'
               />

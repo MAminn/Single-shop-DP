@@ -18,6 +18,8 @@ declare global {
       typographySettings?: TypographySettings;
       customFonts?: CustomFontFileRow[];
       activeGA4PixelId?: string | null;
+      /** Server-only: picture to preload on a product page. */
+      lcpImageUrl?: string | null;
     }
   }
 

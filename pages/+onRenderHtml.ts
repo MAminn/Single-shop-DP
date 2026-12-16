@@ -3,23 +3,14 @@ import type { OnRenderHtmlAsync } from "vike/types";
 
 /**
  * Wraps vike-react's own onRenderHtml (identical HTML output) and adds an
- * injectFilter that trims <link rel="preload"> tags.
+ * injectFilter that drops Vike's font preloads.
  *
- * layouts/style.css imports the full @fontsource families (Poppins, Roboto
- * Flex, Rubik), and Vike preloads EVERY subset file those CSS files reference:
- * ~34 font files / ~500KB on every page, all requested at the same instant as
- * the hero image. On a slow connection that starves the LCP image (measured:
- * ~5.7s "resource load duration" on real 4G throttling).
- *
- * Browsers only download an unicode-range subset when the page actually renders
- * a glyph from it, so the Cyrillic / Greek / Hebrew / Vietnamese / Devanagari /
- * Latin-Extended subsets never load on their own — they were only downloaded
- * because of the preload hint. Dropping the hint for those changes nothing
- * visually; the Latin and Arabic subsets (the ones this store renders) stay
- * preloaded exactly as before, and any rarely-used subset still loads on demand.
+ * layouts/style.css imports the @fontsource families, and Vike preloads every
+ * file they reference, all at the same moment as the main picture. A font the
+ * page actually uses is still downloaded when needed (font-display: swap); the
+ * heading and body fonts chosen in the dashboard are preloaded by +Head.
  */
-const UNUSED_FONT_SUBSET =
-  /-(cyrillic|cyrillic-ext|greek|greek-ext|hebrew|vietnamese|devanagari|latin-ext)(-[a-z0-9]+)*[.-][A-Za-z0-9_-]*\.(woff2?|ttf|otf)(\?|$)/;
+const FONT_FILE = /\.(woff2?|ttf|otf)(\?|$)/;
 
 const onRenderHtml: OnRenderHtmlAsync = async (pageContext) => {
   // vike-react returns the escapeInject`...` template (the documentHtml) directly
@@ -30,7 +21,7 @@ const onRenderHtml: OnRenderHtmlAsync = async (pageContext) => {
       assets: { src: string; inject: false | "HTML_BEGIN" | "HTML_END" }[],
     ) {
       for (const asset of assets) {
-        if (UNUSED_FONT_SUBSET.test(asset.src)) asset.inject = false;
+        if (FONT_FILE.test(asset.src)) asset.inject = false;
       }
     },
   };
