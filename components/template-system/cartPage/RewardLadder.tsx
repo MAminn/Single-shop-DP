@@ -122,7 +122,14 @@ export function RewardLadder({
       .catch(() => setOffers([]));
   }, []);
 
-  if (offers === null) return <>{children}</>;
+  // The chips are white-on-dark, so they keep a dark card without a ladder too
+  const chips = children && (
+    <div className="mb-4 rounded-2xl bg-[#1c1a18] px-3 py-2 empty:hidden sm:mb-6 sm:px-4">
+      {children}
+    </div>
+  );
+
+  if (offers === null) return <>{chips}</>;
 
   const ladders = buildRewardLadders(offers, items, currency);
   if (ladders.length === 0) {
@@ -134,7 +141,7 @@ export function RewardLadder({
           appliedOffers={appliedOffers}
           currency={currency}
         />
-        {children}
+        {chips}
       </>
     );
   }
