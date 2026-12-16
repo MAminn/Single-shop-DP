@@ -1,5 +1,5 @@
 import type React from "react";
-import { getTemplatesByCategory } from "#root/components/template-system";
+import { getTemplatesByCategory } from "#root/components/template-system/templateConfig";
 import { useTemplate } from "#root/frontend/contexts/TemplateContext";
 import type { TemplateCategory } from "#root/components/template-system/templateConfig";
 import {

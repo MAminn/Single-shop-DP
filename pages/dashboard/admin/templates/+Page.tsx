@@ -48,7 +48,7 @@ import {
 import { TemplateSelector } from "#root/components/template/TemplateSelector";
 import { TemplateCardGrid } from "#root/components/template/TemplateCardGrid";
 import { TemplateCard } from "#root/components/template/TemplateCard";
-import { getTemplatesByCategory } from "#root/components/template-system";
+import { getTemplatesByCategory } from "#root/components/template-system/templateConfig";
 
 // Template preview component
 const TemplatePreview: React.FC<{

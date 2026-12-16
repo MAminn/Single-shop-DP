@@ -4,7 +4,7 @@ import {
   templateConfig,
   getTemplatesByCategory,
   type TemplateCategory,
-} from "#root/components/template-system";
+} from "#root/components/template-system/templateConfig";
 import { useTemplate } from "#root/frontend/contexts/TemplateContext";
 
 export interface TemplateCardGridProps {

@@ -1,106 +1,185 @@
 import type React from "react";
-import { HomeFeaturedProducts } from "./home/HomeFeaturedProducts";
-import type { HomeFeaturedProductsProps } from "./home/HomeFeaturedProducts";
-import { ModernHomeTemplateV2 } from "./home/ModernHomeTemplateV2";
-import type { ModernHomeTemplateV2Props } from "./home/ModernHomeTemplateV2";
-import { LandingTemplateModern } from "./landing/LandingTemplateModern";
-import type { LandingTemplateModernProps } from "./landing/LandingTemplateModern";
-import { LandingTemplateClassic } from "./landing/LandingTemplateClassic";
-import type { LandingTemplateClassicProps } from "./landing/LandingTemplateClassic";
-import { LandingTemplateEditorial } from "./landing/LandingTemplateEditorial";
-import type { LandingTemplateEditorialProps } from "./landing/LandingTemplateEditorial";
-import { LandingTemplateMinimal } from "./landing/LandingTemplateMinimal";
-import type { LandingTemplateMinimalProps } from "./landing/LandingTemplateMinimal";
-import { ProductPageModernSplit } from "./productPage/ProductPageModernSplit";
-import type { ProductPageModernSplitProps } from "./productPage/ProductPageModernSplit";
-import { ProductPageClassic } from "./productPage/ProductPageClassic";
-import type { ProductPageClassicProps } from "./productPage/ProductPageClassic";
-import { ProductPageEditorial } from "./productPage/ProductPageEditorial";
-import type { ProductPageEditorialProps } from "./productPage/ProductPageEditorial";
-import { ProductPageTechnical } from "./productPage/ProductPageTechnical";
-import type { ProductPageTechnicalProps } from "./productPage/ProductPageTechnical";
-import { ProductPageMinimal } from "./productPage/ProductPageMinimal";
-import type { ProductPageMinimalProps } from "./productPage/ProductPageMinimal";
-import { ProductPagePerce } from "./productPage/ProductPagePerce";
-import type { ProductPagePerceProps } from "./productPage/ProductPagePerce";
-import { CategoryPageGridWithFilters } from "./categoryPage/CategoryPageGridWithFilters";
-import type { CategoryPageGridWithFiltersProps } from "./categoryPage/CategoryPageGridWithFilters";
-import { CategoryGridClassic } from "./categoryPage/CategoryGridClassic";
-import type { CategoryGridClassicProps } from "./categoryPage/CategoryGridClassic";
-import { CategoryHeroSplit } from "./categoryPage/CategoryHeroSplit";
-import type { CategoryHeroSplitProps } from "./categoryPage/CategoryHeroSplit";
-import { CategoryMinimal } from "./categoryPage/CategoryMinimal";
-import type { CategoryMinimalProps } from "./categoryPage/CategoryMinimal";
-import { CategoryShowcase } from "./categoryPage/CategoryShowcase";
-import type { CategoryShowcaseProps } from "./categoryPage/CategoryShowcase";
-import { SortingMinimalTemplate } from "./sorting/SortingMinimalTemplate";
-import type { SortingMinimalTemplateProps } from "./sorting/SortingMinimalTemplate";
-import { CartPageModernTemplate } from "./cartPage/CartPageModernTemplate";
-import type { CartPageModernTemplateProps } from "./cartPage/CartPageModernTemplate";
-import { CheckoutPageModernTemplate } from "./checkoutPage/CheckoutPageModernTemplate";
-import type { CheckoutPageModernTemplateProps } from "./checkoutPage/CheckoutPageModernTemplate";
-import { SearchResultsGrid } from "./searchResults/SearchResultsGrid";
-import type { SearchResultsGridProps } from "./searchResults/SearchResultsGrid";
-import { SearchResultsMinimal } from "./searchResults/SearchResultsMinimal";
-import type { SearchResultsMinimalProps } from "./searchResults/SearchResultsMinimal";
-import { SortingEditorialTemplate } from "./sorting/SortingEditorialTemplate";
-import type { SortingEditorialTemplateProps } from "./sorting/SortingEditorialTemplate";
-import { CartPageEditorialTemplate } from "./cartPage/CartPageEditorialTemplate";
-import type { CartPageEditorialTemplateProps } from "./cartPage/CartPageEditorialTemplate";
-import { CartPageMinimalTemplate } from "./cartPage/CartPageMinimalTemplate";
-import { CheckoutPageEditorialTemplate } from "./checkoutPage/CheckoutPageEditorialTemplate";
-import type { CheckoutPageEditorialTemplateProps } from "./checkoutPage/CheckoutPageEditorialTemplate";
-import { SearchResultsEditorial } from "./searchResults/SearchResultsEditorial";
-import type { SearchResultsEditorialProps } from "./searchResults/SearchResultsEditorial";
-import { LandingTemplateNoir } from "./noir/LandingTemplateNoir";
-import type { LandingTemplateNoirProps } from "./noir/LandingTemplateNoir";
-import { LandingNoirPreview } from "./noir/LandingNoirPreview";
-import { ProductPageNoir } from "./noir/ProductPageNoir";
-import type { ProductPageNoirProps } from "./noir/ProductPageNoir";
-import { SortingNoirTemplate } from "./noir/SortingNoirTemplate";
-import type { SortingNoirTemplateProps } from "./noir/SortingNoirTemplate";
-import {
-  ProductPageNoirPreview,
-  SortingNoirPreview,
-} from "./noir/NoirPreviews";
+import { lazyTemplate, type LazyTemplate } from "./lazyTemplate";
 
-// Import preview components
-import {
-  LandingModernPreview,
-  LandingClassicPreview,
-  LandingEditorialPreview,
-  LandingMinimalPreview,
-} from "./previews/LandingPreviews";
-import {
-  ProductPageClassicPreview,
-  ProductPageEditorialPreview,
-  ProductPageTechnicalPreview,
-  ProductPageMinimalPreview,
-  ProductPageModernSplitPreview,
-  ProductPagePercePreview,
-} from "./previews/ProductPagePreviews";
-import {
-  CategoryGridClassicPreview,
-  CategoryHeroSplitPreview,
-  CategoryMinimalPreview,
-  CategoryShowcasePreview,
-  CategoryGridWithFiltersPreview,
-} from "./previews/CategoryPagePreviews";
-import {
-  HomeFeaturedProductsPreview,
-  ModernHomeTemplateV2Preview,
-  SearchResultsGridPreview,
-  SearchResultsMinimalPreview,
-  SortingMinimalPreview,
-  CartPageModernPreview,
-  CheckoutPageModernPreview,
-} from "./previews/OtherPreviews";
-import {
-  SortingEditorialPreview,
-  CartPageEditorialPreview,
-  CheckoutPageEditorialPreview,
-  SearchResultsEditorialPreview,
-} from "./previews/EditorialPreviews";
+// Each template is its own download; see lazyTemplate.
+const HomeFeaturedProducts = lazyTemplate(() =>
+  import("./home/HomeFeaturedProducts").then((m) => m.HomeFeaturedProducts),
+);
+const ModernHomeTemplateV2 = lazyTemplate(() =>
+  import("./home/ModernHomeTemplateV2").then((m) => m.ModernHomeTemplateV2),
+);
+const LandingTemplateModern = lazyTemplate(() =>
+  import("./landing/LandingTemplateModern").then((m) => m.LandingTemplateModern),
+);
+const LandingTemplateClassic = lazyTemplate(() =>
+  import("./landing/LandingTemplateClassic").then((m) => m.LandingTemplateClassic),
+);
+const LandingTemplateEditorial = lazyTemplate(() =>
+  import("./landing/LandingTemplateEditorial").then((m) => m.LandingTemplateEditorial),
+);
+const LandingTemplateMinimal = lazyTemplate(() =>
+  import("./landing/LandingTemplateMinimal").then((m) => m.LandingTemplateMinimal),
+);
+const ProductPageModernSplit = lazyTemplate(() =>
+  import("./productPage/ProductPageModernSplit").then((m) => m.ProductPageModernSplit),
+);
+const ProductPageClassic = lazyTemplate(() =>
+  import("./productPage/ProductPageClassic").then((m) => m.ProductPageClassic),
+);
+const ProductPageEditorial = lazyTemplate(() =>
+  import("./productPage/ProductPageEditorial").then((m) => m.ProductPageEditorial),
+);
+const ProductPageTechnical = lazyTemplate(() =>
+  import("./productPage/ProductPageTechnical").then((m) => m.ProductPageTechnical),
+);
+const ProductPageMinimal = lazyTemplate(() =>
+  import("./productPage/ProductPageMinimal").then((m) => m.ProductPageMinimal),
+);
+const ProductPagePerce = lazyTemplate(() =>
+  import("./productPage/ProductPagePerce").then((m) => m.ProductPagePerce),
+);
+const CategoryPageGridWithFilters = lazyTemplate(() =>
+  import("./categoryPage/CategoryPageGridWithFilters").then((m) => m.CategoryPageGridWithFilters),
+);
+const CategoryGridClassic = lazyTemplate(() =>
+  import("./categoryPage/CategoryGridClassic").then((m) => m.CategoryGridClassic),
+);
+const CategoryHeroSplit = lazyTemplate(() =>
+  import("./categoryPage/CategoryHeroSplit").then((m) => m.CategoryHeroSplit),
+);
+const CategoryMinimal = lazyTemplate(() =>
+  import("./categoryPage/CategoryMinimal").then((m) => m.CategoryMinimal),
+);
+const CategoryShowcase = lazyTemplate(() =>
+  import("./categoryPage/CategoryShowcase").then((m) => m.CategoryShowcase),
+);
+const SortingMinimalTemplate = lazyTemplate(() =>
+  import("./sorting/SortingMinimalTemplate").then((m) => m.SortingMinimalTemplate),
+);
+const CartPageModernTemplate = lazyTemplate(() =>
+  import("./cartPage/CartPageModernTemplate").then((m) => m.CartPageModernTemplate),
+);
+const CheckoutPageModernTemplate = lazyTemplate(() =>
+  import("./checkoutPage/CheckoutPageModernTemplate").then((m) => m.CheckoutPageModernTemplate),
+);
+const SearchResultsGrid = lazyTemplate(() =>
+  import("./searchResults/SearchResultsGrid").then((m) => m.SearchResultsGrid),
+);
+const SearchResultsMinimal = lazyTemplate(() =>
+  import("./searchResults/SearchResultsMinimal").then((m) => m.SearchResultsMinimal),
+);
+const SortingEditorialTemplate = lazyTemplate(() =>
+  import("./sorting/SortingEditorialTemplate").then((m) => m.SortingEditorialTemplate),
+);
+const CartPageEditorialTemplate = lazyTemplate(() =>
+  import("./cartPage/CartPageEditorialTemplate").then((m) => m.CartPageEditorialTemplate),
+);
+const CartPageMinimalTemplate = lazyTemplate(() =>
+  import("./cartPage/CartPageMinimalTemplate").then((m) => m.CartPageMinimalTemplate),
+);
+const CheckoutPageEditorialTemplate = lazyTemplate(() =>
+  import("./checkoutPage/CheckoutPageEditorialTemplate").then((m) => m.CheckoutPageEditorialTemplate),
+);
+const SearchResultsEditorial = lazyTemplate(() =>
+  import("./searchResults/SearchResultsEditorial").then((m) => m.SearchResultsEditorial),
+);
+const LandingTemplateNoir = lazyTemplate(() =>
+  import("./noir/LandingTemplateNoir").then((m) => m.LandingTemplateNoir),
+);
+const LandingNoirPreview = lazyTemplate(() =>
+  import("./noir/LandingNoirPreview").then((m) => m.LandingNoirPreview),
+);
+const ProductPageNoir = lazyTemplate(() =>
+  import("./noir/ProductPageNoir").then((m) => m.ProductPageNoir),
+);
+const SortingNoirTemplate = lazyTemplate(() =>
+  import("./noir/SortingNoirTemplate").then((m) => m.SortingNoirTemplate),
+);
+const ProductPageNoirPreview = lazyTemplate(() =>
+  import("./noir/NoirPreviews").then((m) => m.ProductPageNoirPreview),
+);
+const SortingNoirPreview = lazyTemplate(() =>
+  import("./noir/NoirPreviews").then((m) => m.SortingNoirPreview),
+);
+const LandingModernPreview = lazyTemplate(() =>
+  import("./previews/LandingPreviews").then((m) => m.LandingModernPreview),
+);
+const LandingClassicPreview = lazyTemplate(() =>
+  import("./previews/LandingPreviews").then((m) => m.LandingClassicPreview),
+);
+const LandingEditorialPreview = lazyTemplate(() =>
+  import("./previews/LandingPreviews").then((m) => m.LandingEditorialPreview),
+);
+const LandingMinimalPreview = lazyTemplate(() =>
+  import("./previews/LandingPreviews").then((m) => m.LandingMinimalPreview),
+);
+const ProductPageClassicPreview = lazyTemplate(() =>
+  import("./previews/ProductPagePreviews").then((m) => m.ProductPageClassicPreview),
+);
+const ProductPageEditorialPreview = lazyTemplate(() =>
+  import("./previews/ProductPagePreviews").then((m) => m.ProductPageEditorialPreview),
+);
+const ProductPageTechnicalPreview = lazyTemplate(() =>
+  import("./previews/ProductPagePreviews").then((m) => m.ProductPageTechnicalPreview),
+);
+const ProductPageMinimalPreview = lazyTemplate(() =>
+  import("./previews/ProductPagePreviews").then((m) => m.ProductPageMinimalPreview),
+);
+const ProductPageModernSplitPreview = lazyTemplate(() =>
+  import("./previews/ProductPagePreviews").then((m) => m.ProductPageModernSplitPreview),
+);
+const ProductPagePercePreview = lazyTemplate(() =>
+  import("./previews/ProductPagePreviews").then((m) => m.ProductPagePercePreview),
+);
+const CategoryGridClassicPreview = lazyTemplate(() =>
+  import("./previews/CategoryPagePreviews").then((m) => m.CategoryGridClassicPreview),
+);
+const CategoryHeroSplitPreview = lazyTemplate(() =>
+  import("./previews/CategoryPagePreviews").then((m) => m.CategoryHeroSplitPreview),
+);
+const CategoryMinimalPreview = lazyTemplate(() =>
+  import("./previews/CategoryPagePreviews").then((m) => m.CategoryMinimalPreview),
+);
+const CategoryShowcasePreview = lazyTemplate(() =>
+  import("./previews/CategoryPagePreviews").then((m) => m.CategoryShowcasePreview),
+);
+const CategoryGridWithFiltersPreview = lazyTemplate(() =>
+  import("./previews/CategoryPagePreviews").then((m) => m.CategoryGridWithFiltersPreview),
+);
+const HomeFeaturedProductsPreview = lazyTemplate(() =>
+  import("./previews/OtherPreviews").then((m) => m.HomeFeaturedProductsPreview),
+);
+const ModernHomeTemplateV2Preview = lazyTemplate(() =>
+  import("./previews/OtherPreviews").then((m) => m.ModernHomeTemplateV2Preview),
+);
+const SearchResultsGridPreview = lazyTemplate(() =>
+  import("./previews/OtherPreviews").then((m) => m.SearchResultsGridPreview),
+);
+const SearchResultsMinimalPreview = lazyTemplate(() =>
+  import("./previews/OtherPreviews").then((m) => m.SearchResultsMinimalPreview),
+);
+const SortingMinimalPreview = lazyTemplate(() =>
+  import("./previews/OtherPreviews").then((m) => m.SortingMinimalPreview),
+);
+const CartPageModernPreview = lazyTemplate(() =>
+  import("./previews/OtherPreviews").then((m) => m.CartPageModernPreview),
+);
+const CheckoutPageModernPreview = lazyTemplate(() =>
+  import("./previews/OtherPreviews").then((m) => m.CheckoutPageModernPreview),
+);
+const SortingEditorialPreview = lazyTemplate(() =>
+  import("./previews/EditorialPreviews").then((m) => m.SortingEditorialPreview),
+);
+const CartPageEditorialPreview = lazyTemplate(() =>
+  import("./previews/EditorialPreviews").then((m) => m.CartPageEditorialPreview),
+);
+const CheckoutPageEditorialPreview = lazyTemplate(() =>
+  import("./previews/EditorialPreviews").then((m) => m.CheckoutPageEditorialPreview),
+);
+const SearchResultsEditorialPreview = lazyTemplate(() =>
+  import("./previews/EditorialPreviews").then((m) => m.SearchResultsEditorialPreview),
+);
+
 
 /**
  * Template System Configuration
@@ -124,8 +203,8 @@ export type TemplateCategory =
 export interface TemplateEntry<TProps = any> {
   id: string;
   label: string;
-  component: React.FC<TProps>;
-  previewComponent: React.FC; // Preview-safe component for admin
+  component: React.FC<TProps> & Pick<LazyTemplate, "preload">;
+  previewComponent: LazyTemplate; // Preview-safe component for admin
 }
 
 // Define the structure for the entire template config
@@ -156,34 +235,31 @@ export const templateConfig: TemplateConfig = {
     {
       id: "landing-modern",
       label: "Demo 1: Modern (Default)",
-      component: LandingTemplateModern as React.FC<LandingTemplateModernProps>,
+      component: LandingTemplateModern,
       previewComponent: LandingModernPreview,
     },
     {
       id: "landing-editorial",
       label: "Demo 2: Editorial (Premium Luxury)",
-      component:
-        LandingTemplateEditorial as React.FC<LandingTemplateEditorialProps>,
+      component: LandingTemplateEditorial,
       previewComponent: LandingEditorialPreview,
     },
     {
       id: "landing-classic",
       label: "Demo 3: Classic (Commerce-First)",
-      component:
-        LandingTemplateClassic as React.FC<LandingTemplateClassicProps>,
+      component: LandingTemplateClassic,
       previewComponent: LandingClassicPreview,
     },
     {
       id: "landing-minimal",
       label: "Demo 4: Minimal (Typography-First)",
-      component:
-        LandingTemplateMinimal as React.FC<LandingTemplateMinimalProps>,
+      component: LandingTemplateMinimal,
       previewComponent: LandingMinimalPreview,
     },
     {
       id: "landing-noir",
       label: "Demo 5: Noir (Dark Luxury)",
-      component: LandingTemplateNoir as React.FC<LandingTemplateNoirProps>,
+      component: LandingTemplateNoir,
       previewComponent: LandingNoirPreview,
     },
   ],
@@ -192,13 +268,13 @@ export const templateConfig: TemplateConfig = {
     {
       id: "featured-products-modern",
       label: "Featured Products (Modern)",
-      component: HomeFeaturedProducts as React.FC<HomeFeaturedProductsProps>,
+      component: HomeFeaturedProducts,
       previewComponent: HomeFeaturedProductsPreview,
     },
     {
       id: "home-modern-v2",
       label: "Modern Home Template V2",
-      component: ModernHomeTemplateV2 as React.FC<ModernHomeTemplateV2Props>,
+      component: ModernHomeTemplateV2,
       previewComponent: ModernHomeTemplateV2Preview,
     },
   ],
@@ -207,21 +283,19 @@ export const templateConfig: TemplateConfig = {
     {
       id: "sorting-minimal",
       label: "Minimal Grid",
-      component:
-        SortingMinimalTemplate as React.FC<SortingMinimalTemplateProps>,
+      component: SortingMinimalTemplate,
       previewComponent: SortingMinimalPreview,
     },
     {
       id: "sorting-editorial",
       label: "Editorial Collection",
-      component:
-        SortingEditorialTemplate as React.FC<SortingEditorialTemplateProps>,
+      component: SortingEditorialTemplate,
       previewComponent: SortingEditorialPreview,
     },
     {
       id: "sorting-noir",
       label: "Demo 5: Noir (Dark Luxury)",
-      component: SortingNoirTemplate as React.FC<SortingNoirTemplateProps>,
+      component: SortingNoirTemplate,
       previewComponent: SortingNoirPreview,
     },
   ],
@@ -230,44 +304,43 @@ export const templateConfig: TemplateConfig = {
     {
       id: "product-perce",
       label: "Percé (Premium — Default)",
-      component: ProductPagePerce as React.FC<ProductPagePerceProps>,
+      component: ProductPagePerce,
       previewComponent: ProductPagePercePreview,
     },
     {
       id: "product-classic",
       label: "Demo 1: Classic (Conversion-Focused)",
-      component: ProductPageClassic as React.FC<ProductPageClassicProps>,
+      component: ProductPageClassic,
       previewComponent: ProductPageClassicPreview,
     },
     {
       id: "product-editorial",
       label: "Demo 2: Editorial (Luxury Storytelling)",
-      component: ProductPageEditorial as React.FC<ProductPageEditorialProps>,
+      component: ProductPageEditorial,
       previewComponent: ProductPageEditorialPreview,
     },
     {
       id: "product-technical",
       label: "Demo 3: Technical (Specs-First)",
-      component: ProductPageTechnical as React.FC<ProductPageTechnicalProps>,
+      component: ProductPageTechnical,
       previewComponent: ProductPageTechnicalPreview,
     },
     {
       id: "product-minimal",
       label: "Demo 4: Minimal (Premium Clean)",
-      component: ProductPageMinimal as React.FC<ProductPageMinimalProps>,
+      component: ProductPageMinimal,
       previewComponent: ProductPageMinimalPreview,
     },
     {
       id: "product-modern-split",
       label: "Modern Split Layout (Legacy)",
-      component:
-        ProductPageModernSplit as React.FC<ProductPageModernSplitProps>,
+      component: ProductPageModernSplit,
       previewComponent: ProductPageModernSplitPreview,
     },
     {
       id: "product-noir",
       label: "Demo 5: Noir (Dark Luxury)",
-      component: ProductPageNoir as React.FC<ProductPageNoirProps>,
+      component: ProductPageNoir,
       previewComponent: ProductPageNoirPreview,
     },
   ],
@@ -276,32 +349,31 @@ export const templateConfig: TemplateConfig = {
     {
       id: "category-grid-classic",
       label: "Classic Grid Layout",
-      component: CategoryGridClassic as React.FC<CategoryGridClassicProps>,
+      component: CategoryGridClassic,
       previewComponent: CategoryGridClassicPreview,
     },
     {
       id: "category-hero-split",
       label: "Hero Split Layout",
-      component: CategoryHeroSplit as React.FC<CategoryHeroSplitProps>,
+      component: CategoryHeroSplit,
       previewComponent: CategoryHeroSplitPreview,
     },
     {
       id: "category-minimal",
       label: "Minimal Layout",
-      component: CategoryMinimal as React.FC<CategoryMinimalProps>,
+      component: CategoryMinimal,
       previewComponent: CategoryMinimalPreview,
     },
     {
       id: "category-showcase",
       label: "Showcase Layout",
-      component: CategoryShowcase as React.FC<CategoryShowcaseProps>,
+      component: CategoryShowcase,
       previewComponent: CategoryShowcasePreview,
     },
     {
       id: "category-grid-with-filters",
       label: "Category Grid with Filters (Legacy)",
-      component:
-        CategoryPageGridWithFilters as React.FC<CategoryPageGridWithFiltersProps>,
+      component: CategoryPageGridWithFilters,
       previewComponent: CategoryGridWithFiltersPreview,
     },
   ],
@@ -310,22 +382,19 @@ export const templateConfig: TemplateConfig = {
     {
       id: "cart-modern",
       label: "Modern Cart Page",
-      component:
-        CartPageModernTemplate as React.FC<CartPageModernTemplateProps>,
+      component: CartPageModernTemplate,
       previewComponent: CartPageModernPreview,
     },
     {
       id: "cart-editorial",
       label: "Editorial Cart Page",
-      component:
-        CartPageEditorialTemplate as React.FC<CartPageEditorialTemplateProps>,
+      component: CartPageEditorialTemplate,
       previewComponent: CartPageEditorialPreview,
     },
     {
       id: "cart-minimal",
       label: "Minimal Cart Page",
-      component:
-        CartPageMinimalTemplate as React.FC<CartPageModernTemplateProps>,
+      component: CartPageMinimalTemplate,
       previewComponent: CartPageModernPreview,
     },
   ],
@@ -334,15 +403,13 @@ export const templateConfig: TemplateConfig = {
     {
       id: "checkout-modern",
       label: "Modern Checkout Page",
-      component:
-        CheckoutPageModernTemplate as React.FC<CheckoutPageModernTemplateProps>,
+      component: CheckoutPageModernTemplate,
       previewComponent: CheckoutPageModernPreview,
     },
     {
       id: "checkout-editorial",
       label: "Editorial Checkout Page",
-      component:
-        CheckoutPageEditorialTemplate as React.FC<CheckoutPageEditorialTemplateProps>,
+      component: CheckoutPageEditorialTemplate,
       previewComponent: CheckoutPageEditorialPreview,
     },
   ],
@@ -351,20 +418,19 @@ export const templateConfig: TemplateConfig = {
     {
       id: "search-results-grid",
       label: "Grid Layout (Standard)",
-      component: SearchResultsGrid as React.FC<SearchResultsGridProps>,
+      component: SearchResultsGrid,
       previewComponent: SearchResultsGridPreview,
     },
     {
       id: "search-results-minimal",
       label: "Minimal Layout (Clean)",
-      component: SearchResultsMinimal as React.FC<SearchResultsMinimalProps>,
+      component: SearchResultsMinimal,
       previewComponent: SearchResultsMinimalPreview,
     },
     {
       id: "search-results-editorial",
       label: "Editorial Layout",
-      component:
-        SearchResultsEditorial as React.FC<SearchResultsEditorialProps>,
+      component: SearchResultsEditorial,
       previewComponent: SearchResultsEditorialPreview,
     },
   ],

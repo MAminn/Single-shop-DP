@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { trpc } from "#root/shared/trpc/client";
 import { getStoreOwnerId } from "#root/shared/config/store";
-import { getTemplateComponent } from "#root/components/template-system";
+import { getTemplateComponent } from "#root/components/template-system/templateConfig";
 import { useTemplate } from "#root/frontend/contexts/TemplateContext";
 import type { LandingTemplateModernProps } from "#root/components/template-system";
 import type { HomepageContent } from "#root/shared/types/homepage-content";
